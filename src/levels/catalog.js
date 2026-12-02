@@ -138,7 +138,7 @@ export const DESIGNED_LEVELS = [
     name: 'Plush parlour',
     blurb: 'The bed tucks into the south-east behind stacked boxes and a cat tree, with plush armchairs and open hideouts right beside the desk.',
     designedBy: 'Gemini (gemini-4-hydrogen) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 3,
+    difficulty: 1,
     pieces: [
       { item: 'bed', wall: 'south', at: 1.85 },
       { item: 'nightstand', wall: 'south', at: 0.7 },
@@ -167,7 +167,7 @@ export const DESIGNED_LEVELS = [
     name: 'Cat lover\'s flat',
     blurb: 'Boxes and soft armchairs clutter the room, offering safe hideouts right beside the desk.',
     designedBy: 'Gemini (gemini-3.6-flash) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 2,
+    difficulty: 1,
     pieces: [
       { item: 'bed', wall: 'west', at: -1.5 },
       { item: 'nightstand', wall: 'west', at: -2.75 },
@@ -194,7 +194,7 @@ export const DESIGNED_LEVELS = [
     name: 'Cardboard Alley',
     blurb: 'A south-west bed sits walled off by stacked boxes and a wardrobe, leaving safe box and armchair hideouts packed tightly around the far desk.',
     designedBy: 'Gemini (gemini-4-hydrogen) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 2,
+    difficulty: 3,
     pieces: [
       { item: 'bed', wall: 'south', at: -2.1 },
       { item: 'nightstand', wall: 'south', at: -3.2 },
@@ -223,7 +223,7 @@ export const DESIGNED_LEVELS = [
     name: 'Tea and doilies',
     blurb: 'Armchairs flank the dining table in the south-west, while a wardrobe, stacked boxes and a cat tree screen the far north-east bed.',
     designedBy: 'Gemini (gemini-4-hydrogen) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 2,
+    difficulty: 1,
     pieces: [
       { item: 'bed', wall: 'north', at: 2.15 },
       { item: 'nightstand', wall: 'north', at: 3.25 },
@@ -252,7 +252,7 @@ export const DESIGNED_LEVELS = [
     name: 'Home cinema',
     blurb: 'Plush armchairs and cozy boxes face a media desk while the bed stays tucked far away behind a tall wardrobe.',
     designedBy: 'Gemini (gemini-3.6-flash) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 3,
+    difficulty: 2,
     pieces: [
       { item: 'bed', wall: 'west', at: -1.5 },
       { item: 'nightstand', wall: 'west', at: -0.3 },
@@ -328,7 +328,7 @@ export const DESIGNED_LEVELS = [
     name: 'Home office',
     blurb: 'A spacious home office centered around a wide executive desk, with hideouts tucked behind bookshelves and under the armchair.',
     designedBy: 'Gemini (gemini-3.6-flash) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 4,
+    difficulty: 3,
     pieces: [
       { item: 'bed', wall: 'east', at: 1 },
       { item: 'nightstand', wall: 'east', at: -0.6 },
@@ -351,7 +351,7 @@ export const DESIGNED_LEVELS = [
     name: 'Guest room',
     blurb: 'A cozy guest bedroom with a corner desk, a tall wardrobe, and soft places for a cat to hide.',
     designedBy: 'Gemini (gemini-4-hydrogen) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 4,
+    difficulty: 3,
     pieces: [
       { item: 'bed', wall: 'north', at: 2 },
       { item: 'nightstand', wall: 'north', at: 0.7 },
@@ -397,7 +397,7 @@ export const DESIGNED_LEVELS = [
     name: 'Holiday rental flat',
     blurb: 'A sunlit vacation rental with the bed along the east wall and cozy hideouts near the desk.',
     designedBy: 'Gemini (gemini-4-hydrogen) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 4,
+    difficulty: 5,
     pieces: [
       { item: 'bed', wall: 'east', at: 1 },
       { item: 'nightstand', wall: 'east', at: -0.3 },
@@ -461,7 +461,7 @@ export const DESIGNED_LEVELS = [
     name: 'Open house',
     blurb: 'A spotless flat staged for buyers: the bed faces an empty middle floor from the south wall, leaving a long exposed dash from the far desk and dining table.',
     designedBy: 'Gemini (gemini-4-hydrogen) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 3,
+    difficulty: 4,
     pieces: [
       { item: 'bed', wall: 'south', at: -2.1 },
       { item: 'nightstand', wall: 'south', at: -3.22 },
@@ -484,7 +484,7 @@ export const DESIGNED_LEVELS = [
     name: 'First night',
     blurb: 'Bare floorboards on moving-in day: only the bed, a far desk and dining table, and wide open floor between them.',
     designedBy: 'Gemini (gemini-4-hydrogen) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 3,
+    difficulty: 4,
     pieces: [
       { item: 'bed', wall: 'east', at: 1.5 },
       { item: 'desk', wall: 'north', at: -2 },
@@ -503,7 +503,7 @@ export const DESIGNED_LEVELS = [
     name: 'Converted warehouse',
     blurb: 'An airy loft with wide-open middle floor separating the south-east bed from a far desk and dining table.',
     designedBy: 'Gemini (gemini-4-hydrogen) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 3,
+    difficulty: 4,
     pieces: [
       { item: 'bed', wall: 'east', at: 1.5 },
       { item: 'nightstand', wall: 'east', at: 2.65 },
@@ -523,7 +523,7 @@ export const DESIGNED_LEVELS = [
     name: 'Family lounge',
     blurb: 'A big sofa and armchairs sit round the coffee table, with toy boxes and safe hideouts right beside the dining table while stacked boxes and a wardrobe screen the north-east bed.',
     designedBy: 'Gemini (gemini-4-hydrogen) through Google\'s Gemini API, checked by validate.js',
-    difficulty: 1,
+    difficulty: 2,
     pieces: [
       { item: 'bed', wall: 'east', at: -1.6 },
       { item: 'nightstand', wall: 'east', at: -2.75 },

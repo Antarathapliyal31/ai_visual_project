@@ -196,8 +196,14 @@ export function difficultyOf(m) {
   };
   const score = 0.2 * parts.view + 0.25 * parts.safe + 0.15 * parts.spots + 0.3 * parts.run + 0.1 * parts.walk;
   for (const k of Object.keys(parts)) parts[k] = +parts[k].toFixed(2);
-  return { parts, score: +score.toFixed(2), difficulty: 1 + Math.round(score * 4) };
+  return { parts, score: +score.toFixed(2), difficulty: 1 + DIFFICULTY_BREAKS.filter((b) => score >= b).length };
 }
+// Score to difficulty 1-5 (1-2 Easy, 3 Medium, 4-5 Hard: pool.js). Set on Dec 1 from the 23 rooms'
+// scores, once a hiding place counted as safe the way the game now plays it (see safeVolumes in
+// validateLevel): every score fell, and the old 1 + round(4 * score) put 16 rooms in Easy and one
+// in Hard. These breaks sit in the gaps between the scores and keep the difficulties about as full
+// as before (10 / 6 / 7), in the order the scores put the rooms.
+const DIFFICULTY_BREAKS = [0.10, 0.17, 0.40, 0.60];
 
 /**
  * @param {object} spec  a level description
@@ -385,9 +391,15 @@ export function validateLevel(spec, opts = {}) {
   if (metrics.breakables < 4) fail('few-breakables', `Only ${metrics.breakables} plates and mugs to break; include the desk or the dining table.`);
 
   // ---------------------------------------------------------- difficulty
-  const safeVolumes = level.hidingVolumes.filter((v) => !found.has(v.id));
+  // Hiding places he won't search: all of them while crouching to look into them is off in the game
+  // (tuning.owner.looksUnder, since Nov 23), else the ones his crouch doesn't find. 'Hide' missions
+  // may use any of these (src/core/missions.js).
+  const unsearched = level.hidingVolumes.filter((v) => (o.looksUnder ? !found.has(v.id) : true));
+  metrics.safeSpotIds = unsearched.map((v) => v.id);
+  // For the difficulty, a safe place must also be one he can't see into from where he stands (no
+  // more exposed than the warning above) while he doesn't crouch: the more, and the nearer, the easier.
+  const safeVolumes = unsearched.filter((v) => o.looksUnder || metrics.exposure[v.id] <= 0.15);
   metrics.safeSpots = safeVolumes.length;
-  metrics.safeSpotIds = safeVolumes.map((v) => v.id); // for 'hide' missions (src/core/missions.js)
   metrics.runToHide = +runToHide(catFloor, breakables.map((p) => p.body.position), safeVolumes.length ? safeVolumes : level.hidingVolumes).toFixed(2);
   const d = difficultyOf(metrics);
   metrics.difficultyParts = d.parts;
