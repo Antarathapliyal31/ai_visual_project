@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { COATS, COLLARS, totalStars, starsToOpen, tierOpen, lookOpen, newlyUnlocked } from '../../src/core/progress.js';
+import { COATS, COLLARS, OUTFITS, HATS, EYEWEAR, ACCESSORY_SLOTS, totalStars, starsToOpen, tierOpen, lookOpen, newlyUnlocked } from '../../src/core/progress.js';
 import { tuning } from '../../src/core/tuning.js';
 
 const unlock = tuning.game.unlock;
@@ -27,11 +27,28 @@ describe('what stars open', () => {
     expect(lookOpen(ginger, ginger.stars)).toBe(true);
     expect(lookOpen(COATS.at(-1), 0, { unlockAll: true })).toBe(true);
     // Each look asks for more stars than the one before.
-    for (const list of [COATS, COLLARS]) for (let i = 1; i < list.length; i++) expect(list[i].stars).toBeGreaterThan(list[i - 1].stars);
+    for (const list of [COATS, COLLARS, OUTFITS, HATS, EYEWEAR]) for (let i = 1; i < list.length; i++) expect(list[i].stars).toBeGreaterThan(list[i - 1].stars);
+  });
+
+  it('every slot starts with nothing on, open from the start, and its looks have names, ids and icons', () => {
+    expect(ACCESSORY_SLOTS.map((s) => s.key)).toEqual(['collar', 'outfit', 'hat', 'eyes']);
+    for (const { list } of ACCESSORY_SLOTS) {
+      expect(list[0]).toMatchObject({ id: 'none', stars: 0 });
+      expect(new Set(list.map((l) => l.id)).size).toBe(list.length);
+      for (const look of list.slice(1)) {
+        expect(look.name).toBeTruthy();
+        expect(look.stars).toBeLessThanOrEqual(69); // 23 rooms x 3 stars
+        if (look.id !== 'red' && look.id !== 'bell') expect(look.icon).toBeTruthy();
+      }
+    }
+    expect(OUTFITS.map((o) => o.id)).toEqual(['none', 'sweater', 'raincoat', 'cape']);
+    expect(HATS.map((o) => o.id)).toEqual(['none', 'beanie', 'party', 'crown']);
   });
 
   it('says what a night opened', () => {
-    expect(newlyUnlocked(2, 3, unlock)).toEqual(['Ginger coat']);
+    expect(newlyUnlocked(2, 3, unlock)).toEqual(['Ginger skin']);
+    expect(newlyUnlocked(3, 4, unlock)).toEqual(['Striped sweater']);
+    expect(newlyUnlocked(24, 30, unlock)).toEqual(['Crown', 'Sunglasses']);
     expect(newlyUnlocked(4, 6, unlock)).toEqual(['Medium rooms', 'Red collar']);
     expect(newlyUnlocked(6, 6, unlock)).toEqual([]);
   });

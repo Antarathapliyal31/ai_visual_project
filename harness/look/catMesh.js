@@ -87,7 +87,10 @@ function painted(geo, paint) {
  * @param {{radius: number, halfLength: number}} dims  the cat's collider (createCat().dims)
  * @param {object} [look]
  * @param {object} [look.coat]    colours: base, back, dark (stripes), light (chest, belly, socks, muzzle), ear, sheen
- * @param {{color: number, bell?: boolean}} [look.collar]
+ * @param {{color: number, bell?: boolean, kind?: 'bandana'|'bowtie'}} [look.collar]  on the neck
+ * @param {{id: string, color: number}} [look.outfit]  clothes: sweater, raincoat or cape
+ * @param {{id: string, color: number}} [look.hat]     beanie, party hat or crown
+ * @param {{id: string}} [look.eyes]                   sunglasses
  */
 export function createCatMesh(dims, look = {}) {
   const tone = { ...TABBY, ...(look.coat ?? {}) };
@@ -216,19 +219,160 @@ export function createCatMesh(dims, look = {}) {
   head.add(new THREE.LineSegments(whiskerGeo, new THREE.LineBasicMaterial({ color: 0xfaf4e6, transparent: true, opacity: 0.85 })));
   body.add(head);
 
-  // --------------------------------------------------------------- collar
-  // A band round the neck, tilted with it (lower at the throat), and a bell under the chin.
-  if (look.collar?.color != null) {
-    // The neck is 4.4-4.6 cm round here: the band sits a centimetre proud of it, where the neck meets the shoulders.
-    const band = new THREE.Mesh(new THREE.TorusGeometry(S(0.051), S(0.0085), 12, 36), new THREE.MeshStandardMaterial({ color: look.collar.color, roughness: 0.5 }));
-    band.rotation.set(0, Math.PI / 2, 0.42, 'ZYX');
-    band.position.set(...P(0.138, 0.05, 0));
-    body.add(band);
-    if (look.collar.bell) {
+  // -------------------------------------------------------- what it wears
+  // One of each slot (src/core/progress.js): something on the neck, clothes, a hat and glasses.
+  // Built in the cat's own coordinates like everything above, and added before the silhouette
+  // twins below, so it shows through furniture with the rest of the cat. Clothes hang on the
+  // torso (they breathe with it), hats and glasses on the head (they turn with it).
+  const cloth = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+  const onHead = (mesh, x, y, z) => { mesh.position.set(S(x) - neck[0], S(y) - neck[1], S(z)); head.add(mesh); return mesh; };
+  const neckwear = look.collar;
+  // A band round the neck, tilted with it (lower at the throat): the neck is 4.4-4.6 cm round here,
+  // and the band sits a centimetre proud of it, where the neck meets the shoulders.
+  const band = (color, tube) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(S(0.051), S(tube), 12, 36), cloth(color, { roughness: 0.5 }));
+    ring.rotation.set(0, Math.PI / 2, 0.42, 'ZYX');
+    ring.position.set(...P(0.138, 0.05, 0));
+    body.add(ring);
+  };
+  if (neckwear?.kind === 'bandana') {
+    // A knotted scarf: the band, and a triangle of cloth hanging over the chest.
+    band(neckwear.color, 0.0105);
+    const tri = new THREE.Shape([new THREE.Vector2(-S(0.045), 0), new THREE.Vector2(S(0.045), 0), new THREE.Vector2(0, -S(0.062))]);
+    const flap = new THREE.ExtrudeGeometry(tri, { depth: S(0.005), bevelEnabled: true, bevelThickness: S(0.0015), bevelSize: S(0.002), bevelSegments: 2 });
+    flap.rotateY(Math.PI / 2);
+    const scarf = new THREE.Mesh(flap, cloth(neckwear.color, { side: THREE.DoubleSide }));
+    scarf.rotation.z = -0.24; // lies along the chest, tip tucked in
+    scarf.position.set(...P(0.17, 0.024, 0));
+    body.add(scarf);
+  } else if (neckwear?.kind === 'bowtie') {
+    // A bow at the throat: two wings and the knot.
+    const bow = new THREE.Group();
+    const silk = cloth(neckwear.color, { roughness: 0.45 });
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), silk);
+      wing.scale.set(S(0.009), S(0.019), S(0.026));
+      wing.position.z = side * S(0.024);
+      wing.rotation.x = side * 0.25;
+      bow.add(wing);
+    }
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(S(0.0095), 12, 10), silk);
+    bow.add(knot);
+    bow.rotation.z = -0.45; // square to the throat
+    bow.position.set(...P(0.17, 0.014, 0));
+    body.add(bow);
+  } else if (neckwear?.color != null) {
+    band(neckwear.color, 0.0085);
+    if (neckwear.bell) {
       const bell = new THREE.Mesh(new THREE.SphereGeometry(S(0.012), 16, 12), new THREE.MeshStandardMaterial({ color: 0xe2b44a, roughness: 0.25, metalness: 0.9 }));
       bell.position.set(...P(0.162, -0.006, 0));
       body.add(bell);
     }
+  }
+
+  const outfit = look.outfit;
+  /** A shell a few millimetres proud of the torso, from the neck to the waist. */
+  const jumper = (paint, pad) => mergeGeometries([
+    blob(P(0.068, 0.031, 0), P(0.1 + pad, 0.062 + pad, 0.058 + pad), paint, { segments: 36 }),
+    blob(P(-0.03, 0.026, 0), P(0.115 + pad, 0.056 + pad, 0.054 + pad), paint, { segments: 36 }),
+  ]);
+  if (outfit?.id === 'sweater') {
+    // Knitted stripes round the body, and a ribbed cuff at the neck.
+    const MAIN = new THREE.Color(outfit.color), STRIPE = new THREE.Color(outfit.stripe);
+    const knit = (X, Y, Z, c) => {
+      const x = X / k;
+      c.copy(MAIN).lerp(STRIPE, smooth(0.55, 0.75, Math.sin(x * 70)) * 0.9);
+      c.lerp(STRIPE, smooth(0.15, 0.17, x));
+    };
+    const wool = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, bumpMap: coat, bumpScale: 1.2 });
+    torso.add(new THREE.Mesh(jumper(knit, 0.007), wool));
+  } else if (outfit?.id === 'raincoat') {
+    // Shiny yellow, one smooth piece from the neck to the hips, a turned-up collar, two buttons.
+    const plastic = new THREE.MeshPhysicalMaterial({ color: outfit.color, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25 });
+    plastic.userData.env = 1.2;
+    const R = 0.066, MID = -0.012;
+    const capsule = new THREE.CapsuleGeometry(S(R), S(0.2), 10, 28);
+    capsule.rotateZ(Math.PI / 2); // along the body
+    capsule.scale(1, 1.08, 1);
+    capsule.translate(S(MID), S(0.034), 0);
+    torso.add(new THREE.Mesh(capsule, plastic));
+    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(S(0.05), S(0.012), 10, 32), plastic);
+    collarRing.rotation.set(0, Math.PI / 2, 0.42, 'ZYX');
+    collarRing.position.set(...P(0.136, 0.052, 0));
+    torso.add(collarRing);
+    for (const a of [-0.35, -0.85]) { // on the front of the coat, down the chest
+      const button = new THREE.Mesh(new THREE.SphereGeometry(S(0.0062), 10, 8), cloth(0x2b2f45, { roughness: 0.4 }));
+      button.position.set(S(MID + 0.1 + (R + 0.002) * Math.cos(a)), S(0.034 + (R + 0.002) * 1.08 * Math.sin(a)), 0);
+      torso.add(button);
+    }
+  } else if (outfit?.id === 'cape') {
+    // A cape over the back, flaring towards the tail, fastened at the throat with a gold clasp.
+    const capeGeo = new THREE.CylinderGeometry(S(0.054), S(0.094), S(0.3), 32, 1, true, Math.PI * 0.78, Math.PI * 1.44);
+    capeGeo.rotateZ(-Math.PI / 2); // its axis along the body, the open side down
+    capeGeo.translate(S(-0.035), S(0.04), 0);
+    torso.add(new THREE.Mesh(capeGeo, cloth(outfit.color, { side: THREE.DoubleSide, roughness: 0.7 })));
+    const clasp = new THREE.Mesh(new THREE.SphereGeometry(S(0.009), 12, 10), new THREE.MeshStandardMaterial({ color: outfit.trim, roughness: 0.3, metalness: 0.85 }));
+    clasp.position.set(...P(0.158, 0.034, 0));
+    torso.add(clasp);
+  }
+
+  const hat = look.hat;
+  if (hat?.id === 'beanie') {
+    // A knitted dome between the ears, a rolled brim, and a pom-pom.
+    const knit = cloth(hat.color, { roughness: 0.95, bumpMap: coat, bumpScale: 1.4 });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), knit);
+    dome.scale.set(S(0.046), S(0.034), S(0.036));
+    onHead(dome, 0.18, 0.103, 0);
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.22, 10, 28), knit);
+    brim.scale.set(S(0.045), S(0.036), S(0.036));
+    brim.rotation.x = Math.PI / 2;
+    onHead(brim, 0.18, 0.104, 0);
+    onHead(new THREE.Mesh(new THREE.SphereGeometry(S(0.012), 14, 10), cloth(hat.pom, { roughness: 1 })), 0.178, 0.139, 0);
+  } else if (hat?.id === 'party') {
+    // A striped cone, tipped back a little, with a pom-pom on top.
+    const MAIN = new THREE.Color(hat.color), STRIPE = new THREE.Color(hat.stripe);
+    const coneGeo = new THREE.ConeGeometry(S(0.025), S(0.066), 24, 6);
+    painted(coneGeo, (x, y, z, c) => c.copy(MAIN).lerp(STRIPE, smooth(0.3, 0.6, Math.sin(Math.atan2(z, x) * 2 + (y / k) * 150))));
+    const cone = new THREE.Mesh(coneGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+    cone.rotation.z = 0.22;
+    onHead(cone, 0.183, 0.137, 0);
+    onHead(new THREE.Mesh(new THREE.SphereGeometry(S(0.0085), 12, 10), cloth(hat.stripe, { roughness: 1 })), 0.176, 0.17, 0);
+  } else if (hat?.id === 'crown') {
+    // A gold band with five points and a red jewel at the front.
+    const gold = new THREE.MeshStandardMaterial({ color: hat.color, roughness: 0.22, metalness: 0.95, side: THREE.DoubleSide });
+    gold.userData.env = 1.6;
+    const crown = new THREE.Group();
+    crown.add(new THREE.Mesh(new THREE.CylinderGeometry(S(0.028), S(0.026), S(0.016), 24, 1, true), gold));
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const point = new THREE.Mesh(new THREE.ConeGeometry(S(0.0068), S(0.016), 8), gold);
+      point.position.set(Math.cos(a) * S(0.027), S(0.016), Math.sin(a) * S(0.027));
+      crown.add(point);
+    }
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(S(0.0048), 10, 8), new THREE.MeshPhysicalMaterial({ color: 0xc81e3a, roughness: 0.1, clearcoat: 1 }));
+    jewel.position.set(S(0.0275), 0, 0);
+    crown.add(jewel);
+    crown.rotation.z = 0.12;
+    onHead(crown, 0.188, 0.118, 0);
+  }
+
+  if (look.eyes?.id === 'shades') {
+    // Dark lenses over the eyes, a bridge over the nose, and arms back to the ears.
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0x14171d, roughness: 0.08, metalness: 0.4, clearcoat: 1 });
+    glass.userData.env = 1.6;
+    for (const side of [-1, 1]) {
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), glass);
+      lens.scale.set(S(0.0045), S(0.0145), S(0.0175));
+      lens.rotation.y = -side * 0.42; // square to the eye, set into the side of the face
+      onHead(lens, 0.243, 0.076, side * 0.031);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(S(0.0018), S(0.0018), S(0.05), 6), glass);
+      arm.rotation.set(Math.PI / 2, 0, 0);
+      arm.rotation.y = side * 0.35;
+      onHead(arm, 0.216, 0.08, side * 0.046);
+    }
+    const bridge = new THREE.Mesh(new THREE.CylinderGeometry(S(0.0022), S(0.0022), S(0.028), 6), glass);
+    bridge.rotation.x = Math.PI / 2;
+    onHead(bridge, 0.25, 0.079, 0);
   }
 
   // ----------------------------------------------------------------- legs

@@ -124,9 +124,11 @@
   .card #endStars { font-size:34px; margin:0; }
   /* The cat's looks: coats, then collars. */
   .card .looks { display:flex; flex-wrap:wrap; gap:7px; align-items:center; font-size:13px; font-weight:600; }
-  .card .looks .gap { width:10px; }
+  .card .looks { column-gap:18px; row-gap:8px; }
+  .card .looks .group { display:inline-flex; align-items:center; gap:7px; flex-wrap:nowrap; }
   .card .looks button.swatch { width:30px; height:30px; padding:0; border-radius:50%; font-size:12px; line-height:1; color:#fff; }
   .card .looks button.swatch[aria-pressed="true"] { outline:3px solid #ffe0a8; outline-offset:1px; }
+  .card .looks button.swatch.icon:not(:disabled) { font-size:16px; }
   .card .looks button.swatch:disabled { opacity:.65; cursor:not-allowed; filter:grayscale(.5); font-size:10.5px; font-weight:800; text-shadow:0 1px 2px #000; }
   #endTitle.caught { color:#ff9a7a; }
   #endTitle.won { color:#ffe08a; }
@@ -338,7 +340,7 @@ import { LEVELS, loadLevel, INVENTORY } from '../src/levels/index.js';
 import { TIERS, tierOf, roomsIn, nextRoom } from '../src/levels/pool.js';
 import { contentsOf, goalFor, starsFor, defaultMissions, createMissionTracker, describe as describeMission } from '../src/core/missions.js';
 import { MISSIONS } from '../src/levels/missions.js';
-import { COATS, COLLARS, totalStars, tierOpen, starsToOpen, lookOpen, newlyUnlocked } from '../src/core/progress.js';
+import { COATS, ACCESSORY_SLOTS, totalStars, tierOpen, starsToOpen, lookOpen, newlyUnlocked } from '../src/core/progress.js';
 import { createPlayers, cleanName, entryOf } from '../src/core/players.js';
 import { localBoard, sharedBoard } from '../src/core/board.js';
 import { isAdminName, checkAdminPassword } from '../src/core/admin.js';
@@ -357,7 +359,8 @@ const DT = tuning.physics.fixedStep;
 const PHYSICS_BUDGET = 10; // ms of physics steps a frame at most (frame(), below)
 const BEST_KEY = 'loa.bestChaos';
 const LEVEL_KEY = 'loa.level', TIER_KEY = 'loa.tier', PLAYED_KEY = 'loa.played';
-const STARS_KEY = 'loa.stars', COAT_KEY = 'loa.coat', COLLAR_KEY = 'loa.collar';
+const STARS_KEY = 'loa.stars', COAT_KEY = 'loa.coat';
+const wearKey = (slot) => `loa.${slot}`; // loa.collar, loa.outfit, loa.hat, loa.eyes: what the cat wears in each slot
 const stored = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 
@@ -388,8 +391,12 @@ try { adminIn = isAdmin() && sessionStorage.getItem(ADMIN_KEY) === '1'; } catch 
 const everything = () => unlockAll || adminIn;
 const open = (t) => tierOpen(t, stars(), UNLOCK, { unlockAll: everything() });
 const pickLook = (list, key) => list.find((l) => l.id === stored(key, '') && lookOpen(l, stars(), { unlockAll: everything() })) ?? list[0];
-let coat = pickLook(COATS, COAT_KEY), collar = pickLook(COLLARS, COLLAR_KEY);
-const lookNow = () => ({ coat: coat.colors, collar: collar.id === 'none' ? null : collar });
+// The fur, and one thing in each of the slots (src/core/progress.js ACCESSORY_SLOTS), or nothing.
+let coat = pickLook(COATS, COAT_KEY);
+const worn = {};
+const pickWorn = () => { for (const { key, list } of ACCESSORY_SLOTS) worn[key] = pickLook(list, wearKey(key)); };
+pickWorn();
+const lookNow = () => ({ coat: coat.colors, ...Object.fromEntries(ACCESSORY_SLOTS.map(({ key }) => [key, worn[key].id === 'none' ? null : worn[key]])) });
 
 // --------------------------------------------------------------- level
 // The player picks a difficulty; the game picks a room of it they have not played yet.
@@ -833,7 +840,7 @@ function showMenu() {
   $('starsLine').textContent = `${players.current ? `${players.current.name}: ` : ''}★ ${stars()} of ${LEVELS.length * 3}${adminIn ? ' (admin: everything unlocked, off the leaderboard)' : unlockAll ? ' (everything unlocked)' : ''} ·`;
   showLooks();
 }
-/** The coats and collars: open ones to pick, locked ones with the stars they need. */
+/** The furs, and what the cat can wear in each slot: open ones to pick, locked ones with the stars they need. */
 function showLooks() {
   const swatch = (look, kind, chosen) => {
     const b = document.createElement('button');
@@ -847,24 +854,27 @@ function showLooks() {
       const c = look.colors;
       b.style.background = `radial-gradient(circle at 35% 30%, ${hex(c.light)} 0 18%, ${hex(c.base)} 45%, ${hex(c.dark)})`;
     } else {
-      b.style.background = look.color != null ? hex(look.color) : 'linear-gradient(var(--wood-hi), var(--wood-lo))';
-      b.textContent = look.bell ? '🔔' : look.color == null ? '–' : '';
+      // Nothing worn: a plain wooden "–". The rest: their colour, with an icon of what it is.
+      b.style.background = look.color != null ? hex(look.color) : look.id === 'none' ? 'linear-gradient(var(--wood-hi), var(--wood-lo))' : '#2a2730';
+      b.textContent = look.id === 'none' ? '–' : look.bell ? '🔔' : look.icon ?? '';
+      if (look.icon || look.bell) b.classList.add('icon');
     }
     if (!isOpen) b.textContent = `${look.stars}★`; // a locked look shows the stars that open it
     b.onclick = () => setLook(kind, look.id);
     return b;
   };
   const label = (text) => { const span = document.createElement('span'); span.textContent = text; return span; };
-  const gap = document.createElement('span');
-  gap.className = 'gap';
-  $('looks').replaceChildren(label('Skin:'), ...COATS.map((c) => swatch(c, 'coat', coat)), gap, label('Accessory:'), ...COLLARS.map((c) => swatch(c, 'collar', collar)));
+  // Each slot's label stays on one line with its swatches.
+  const group = (name, swatches) => { const g = document.createElement('span'); g.className = 'group'; g.append(label(`${name}:`), ...swatches); return g; };
+  $('looks').replaceChildren(group('Skin', COATS.map((c) => swatch(c, 'coat', coat))),
+    ...ACCESSORY_SLOTS.map(({ key, label: name, list }) => group(name, list.map((l) => swatch(l, key, worn[key])))));
 }
 /** Dress the cat (if that look is open), and show it at once. */
 function setLook(kind, id) {
-  const list = kind === 'coat' ? COATS : COLLARS;
-  const look = list.find((l) => l.id === id);
+  const list = kind === 'coat' ? COATS : ACCESSORY_SLOTS.find((s) => s.key === kind)?.list;
+  const look = list?.find((l) => l.id === id);
   if (!look || !lookOpen(look, stars(), { unlockAll: everything() })) return;
-  if (kind === 'coat') { coat = look; store(COAT_KEY, id); } else { collar = look; store(COLLAR_KEY, id); }
+  if (kind === 'coat') { coat = look; store(COAT_KEY, id); } else { worn[kind] = look; store(wearKey(kind), id); }
   redressCat();
   showLooks();
 }
@@ -892,7 +902,7 @@ function choosePlayer({ refresh = false } = {}) {
   if (p.id !== before || refresh) {
     // Someone else's stars: what is open to them, and the looks they may wear.
     coat = pickLook(COATS, COAT_KEY);
-    collar = pickLook(COLLARS, COLLAR_KEY);
+    pickWorn();
     redressCat();
     if (!open(tier)) selectTier('easy');
     else showMenu();
@@ -1000,7 +1010,7 @@ function submitScore() {
 // What stars unlock, from the same numbers that unlock it.
 // (Each locked skin and accessory shows the stars it needs; hover it for its name.)
 $('unlocksLine').textContent = `Stars unlock Medium (${UNLOCK.medium} ★) and Hard (${UNLOCK.hard} ★) rooms, `
-  + `${COATS.filter((c) => c.stars).length} skins and ${COLLARS.filter((c) => c.stars).length} accessories (the number on each).`;
+  + `${COATS.filter((c) => c.stars).length} skins and ${ACCESSORY_SLOTS.reduce((n, s) => n + s.list.filter((l) => l.stars).length, 0)} things to wear (the number on each).`;
 /** Play this room next (and draw it). */
 function setRoom(next) {
   if (next.id !== level.id) {

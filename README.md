@@ -25,6 +25,21 @@ If you joined the team mid-week, read those two docs before writing any code.
 
 ---
 
+## More for the cat to wear (Dec 2)
+
+Stars now dress the cat as well as colour it. On top of the five skins there are four slots, one thing in each (`src/core/progress.js` `ACCESSORY_SLOTS`; drawn in `harness/look/catMesh.js`):
+
+| Slot | Choices (stars to open) |
+|---|---|
+| Neck | bandana (2), red collar (5), bow tie (9), blue collar with a bell (12) |
+| Outfit | striped sweater (4), yellow raincoat (13), hero cape (19) |
+| Hat | beanie (10), party hat (16), crown (30) |
+| Eyes | sunglasses (25) |
+
+Each slot keeps its choice (`loa.collar`, `loa.outfit`, `loa.hat`, `loa.eyes`). The menu shows each one's icon, or, while locked, the stars it needs. The end of a night names what it opened. Clothes hang on the torso, so they breathe with it; hats and glasses ride on the head and turn with it. Everything shows through furniture in the cat's silhouette. The admin login and `?unlock=all` open them all.
+
+The admin password can also be changed by editing `admin-password.local.txt` and then running `node scripts/set-admin-password.mjs --from-file`. Editing the file alone changes nothing, because the game checks the hash in `harness/admin-config.js`.
+
 ## Final build (Dec 1): the playtest fixes, an admin login, and missions for every room
 
 From the Assignment 6 playtests (five classmates, Nov 23–24) and the Week 14 plan. `npm test` runs 443 tests in 34 files.
