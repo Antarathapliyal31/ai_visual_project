@@ -330,8 +330,11 @@ export function createOwnerMesh(opts = {}) {
         applyWeights();
         mixer.update(dt);
         model.updateMatrixWorld(true);
-        // His head turns to where he is looking (scanning, or towards a noise from bed).
-        turnBone(neck, Math.max(-1.1, Math.min(1.1, s.look * (inBed ? 1 : 0.8))));
+        // His head turns to where he is looking (scanning, or towards a noise from bed). In bed
+        // only as far as he has sat up: lying down, a turn about the room's up axis would roll his
+        // head across the pillow.
+        const upright = inBed || (lyingDown && s.progress >= 0.5) ? smooth(rise) : 1;
+        turnBone(neck, Math.max(-1.1, Math.min(1.1, s.look * (inBed ? 1 : 0.8))) * upright);
         // Lying down, his arm along his side, under the covers.
         if (arm && (inBed || (lyingDown && s.progress >= 0.5))) {
           const down = 1 - smooth(rise);

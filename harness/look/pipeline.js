@@ -246,6 +246,10 @@ export function createPipeline(renderer, scene, camera, opts = {}) {
   // Denoised hard: the brush would turn any speckle left in the shading into smudges.
   // The denoise radius is in AO pixels: 14 at full resolution, scaled with it.
   ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 14 * scales.ao, radiusExponent: 1, rings: 3, samples: 24 });
+  // Blended at 0.6 of its full strength: at full strength the walls, the wardrobe and every
+  // crease went dark and the room read as murky next to the plain render (a playtester's words,
+  // Nov 24). The contact shadows under things stay.
+  ao.blendIntensity = 0.6;
   // Glows, light shafts and shadow decals are not surfaces: keep them out of the depth and normal pass.
   const hide = ao.overrideVisibility.bind(ao);
   ao.overrideVisibility = function overrideVisibility() {

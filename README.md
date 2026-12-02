@@ -5,10 +5,10 @@ A 3D stealth game about a cat wrecking an apartment at 3 a.m. Every object is a 
 CS 549 — Computer Graphics & Visual Computing, Fall 2026 · Rutgers.
 Group: Rushi Patel (leader), Dharm Patel, Antara Thapliyal, Christina Ross.
 
-**Live build:** _(fill in after first Vercel deploy)_
+**Live build:** https://aivisualproject.vercel.app/harness/play.html (also on GitHub Pages: https://antarathapliyal31.github.io/ai_visual_project/harness/play.html)
 **Mockup (previous Matter.js version):** https://lastoneawake.netlify.app/
 **Repo:** https://github.com/Antarathapliyal31/ai_visual_project
-**Current MVP:** single file `last-one-awake-mvp.html` in the repo root (open it in a browser)
+**The game:** `harness/play.html` (serve the repo, below). Everything unlocked: log in on the menu as **admin** (ask the team for the password), or add `?unlock=all` to the address.
 
 ---
 
@@ -24,6 +24,24 @@ Three documents to know:
 If you joined the team mid-week, read those two docs before writing any code.
 
 ---
+
+## Final build (Dec 1): the playtest fixes, an admin login, and missions for every room
+
+From the Assignment 6 playtests (five classmates, Nov 23–24) and the Week 14 plan. `npm test` runs 443 tests in 34 files.
+
+- **An admin account.** On the menu, the name `admin` asks for a password (the Play button reads "Log in"). The right one opens every difficulty, skin and accessory for that browser tab, as `?unlock=all` does, and admin nights stay off both leaderboards; another name logs it out. Only a salted hash of the password is in the repo (`harness/admin-config.js`, PBKDF2-SHA-256, checked by `src/core/admin.js`): set a new one with `node scripts/set-admin-password.mjs`, or `--generate` a random one into `admin-password.local.txt`, which git ignores. The game is a static page, so this keeps the password out of the public code; it guards nothing that matters.
+- **How to play, and a tidier menu.** A card explains the owner's plaque (the wake bar and its marks, the four suspicion dots, what he does out of bed, the fan on the floor, where hiding is safe) and the keys. It opens by itself before each player's first night, and the menu's "How to play" opens it any time. The keys moved off the menu, which fits a laptop screen again; each locked skin and accessory shows the stars it needs. (A playtester found the menu cluttered and the owner's states unclear.)
+- **Resume after another tab.** Switching tabs pauses the night (`visibilitychange`); a window blur pauses only if the page really lost focus. A late "pointer lock lost" event, which some browsers send after the page comes back, no longer pauses the night again the moment Resume is pressed: only losing a lock taken since the last start or resume counts. (A playtester had to close the game and start again.)
+- **Frame-rate drops.** Three causes, measured in Chrome on Dec 1 by flinging all 70 props at once:
+  - the shards' break faces have their own material, compiled the first time something broke: a 143 ms frame at the first smash of a night. Every material debris uses is now compiled on the first frame of each night, when the room's lamps are in (`precompileDebris`);
+  - a big smash wakes up to 83 bodies, and a physics step goes from 0.3 ms to 3 ms (95th percentile) on the M4; on a slower laptop the steps owed piled up. Physics now gets at most 10 ms a frame; past that the world runs a little slow for a moment instead of the frame rate falling;
+  - the quality watchdog (now `src/core/frameWatch.js`, with tests) counted the gap after a switch back from another tab as a slow frame, showed "0 fps" and could drop the full look at once. A gap over 0.25 s is now a stall, not slowness, and each night and resume has a short warm-up.
+  `game.perf` keeps the slowest frames of a night with what was going on (physics time and steps, bodies awake, debris, the owner's state, the view); with `?perf` the end of the night prints them as a table.
+- **The owner's head in bed.** Sitting up, he turned his head towards a noise, and something just behind him (the cat on his pillow) swung it from shoulder to shoulder: 31 times in 8 s at up to 5.5 rad/s in a test. Now he keeps to the shoulder he is turned to, ignores what is right by his head, and turns at most 1.6 rad/s (`tests/ai/ownerHead.test.js`); lying down, his head no longer rolls across the pillow.
+- **A lighter full look.** The ambient occlusion is blended at 0.6 of its strength: at full strength the walls, the wardrobe and every crease went dark ("so dark and murky" next to the plain render).
+- **Missions for every room.** Gemini wrote the missions of the last 14 rooms (Dec 1; transcript in `docs/level-runs/`), each checked against its room; no room falls back to the built-in ones now.
+- **Difficulty measured as the game plays.** A hiding place counted as safe only if the owner's crouch couldn't find it, but he hasn't crouched to look since Nov 23. Now `validate.js` counts every hiding place as unsearched (any of them may be a 'hide' mission), and as safe for the difficulty if he can't see into it from where he stands (no more exposed than its warning, 15%). Every room's score fell, so the score now maps to 1–5 at breaks set in the gaps between the 23 rooms' scores (`DIFFICULTY_BREAKS`), and the rooms were re-scored: 10 Easy, 6 Medium, 7 Hard (was 9 / 8 / 6), the original room the hardest.
+- **The shared leaderboard.** On Dec 1 its Supabase project's address no longer resolved: free projects are paused after a week unused. The game falls back to each computer's board until the project is restored from the Supabase dashboard.
 
 ## A mouse-steered camera, and the whole room with the mouse as the default (Nov 23)
 
@@ -403,29 +421,26 @@ Requires Node 18 or newer.
 ```bash
 git clone https://github.com/Antarathapliyal31/ai_visual_project.git
 cd ai_visual_project
-# Antara's single-file MVP:
-open last-one-awake-mvp.html   # Chrome or Firefox
-# Once the Vite project is set up on `main`:
-npm install
-npm run dev
+python3 -m http.server 8550   # any static server; ES modules don't load from file://
+# then open http://localhost:8550/harness/play.html
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`).
+The game loads three.js and cannon-es from a CDN and needs no build (the Vite build was cut). Antara's original single-file MVP is still `last-one-awake-mvp.html` in the repo root.
 
 Other scripts:
 
 ```bash
-npm run build       # production bundle to dist/
-npm run preview     # serve the production bundle locally
-npm test            # headless tests (physics scenarios, noise curves)
+npm install         # once, for the tests
+npm test            # headless tests (physics, collision, the owner, levels, missions, the admin login)
 npm run test:watch  # test in watch mode
+node scripts/set-admin-password.mjs   # set the admin account's password (see "Final build" above)
 ```
 
 ---
 
 ## How to play
 
-Type your name on the menu, then Play. Stars unlock skins and accessories for the cat, and the harder rooms; the menu lists them.
+Type your name on the menu, then Play; a first night starts with How to play (the keys, and how to read the owner). Stars unlock skins and accessories for the cat (each locked one shows its stars), and the harder rooms. The name `admin` with its password opens everything.
 
 The game starts in the whole-room view, steered with the mouse:
 - the **mouse** turns the room round and tilts it (click the game first; Esc pauses and gives the mouse back);

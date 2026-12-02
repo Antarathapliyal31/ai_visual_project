@@ -45,6 +45,9 @@ const UP_STAGES = new Set(['standing', 'awake']);
 const UP_MOTORS = new Set(['walking', 'scanning', 'crouching', 'waiting', 'chasing']);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const headingTo = (from, to) => Math.atan2(-(to.z - from.z), to.x - from.x);
+// His head in bed: how far it turns (rad, over a shoulder), how fast (rad/s), what counts as
+// behind him (rad off his facing), and how near his head a target is too near to follow (m).
+const HEAD_MAX = 1.2, HEAD_RATE = 1.6, HEAD_BEHIND = 2.2, HEAD_NEAR = 0.6;
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const SAME_PLACE = 1.0; // m: a noise or sighting this near where he has already looked round is no new lead
 const VISION_EVERY = 4; // substeps between sight checks (30 Hz at 120 Hz)
@@ -335,10 +338,22 @@ export function createOwner(physics, opts) {
     switch (state.motor) {
       case 'inBed': {
         body.velocity.set(0, 0, 0);
-        // Stirring or sitting up, he turns his head towards the noise.
+        // Stirring or sitting up, he turns his head towards the noise, at most over a shoulder
+        // and at a person's pace. Something behind him, or right by his head (the cat on his
+        // pillow), used to swing his head from one shoulder to the other as it moved a little,
+        // so his head spun (a playtester saw it, Nov 24): behind him he keeps to the shoulder he
+        // is already turned to, and within arm's reach he keeps looking where he was.
         const t = brain.getTarget();
-        const want = t && state.stage !== 'asleep' ? wrap(headingTo(home.sitEye, { x: t[0], z: t[2] }) - home.facing) : 0;
-        state.look += (Math.max(-1.2, Math.min(1.2, want)) - state.look) * Math.min(1, dt * 3);
+        let want = 0;
+        if (t && state.stage !== 'asleep') {
+          const near = Math.hypot(t[0] - home.sitEye.x, t[2] - home.sitEye.z) < HEAD_NEAR;
+          const off = wrap(headingTo(home.sitEye, { x: t[0], z: t[2] }) - home.facing);
+          want = near ? state.look
+            : Math.abs(off) > HEAD_BEHIND && Math.abs(state.look) > 0.3 ? Math.sign(state.look) * HEAD_MAX
+              : Math.max(-HEAD_MAX, Math.min(HEAD_MAX, off));
+        }
+        const ease = (want - state.look) * Math.min(1, dt * 3);
+        state.look += Math.max(-HEAD_RATE * dt, Math.min(HEAD_RATE * dt, ease));
         if (UP_STAGES.has(state.stage)) {
           state.motor = 'gettingUp';
           state.timer = cfg.getUpTime;

@@ -1,3 +1,5 @@
 node_modules/
 dist/
 .DS_Store
+# The admin password (scripts/set-admin-password.mjs --generate): never in the repo
+admin-password.local.txt

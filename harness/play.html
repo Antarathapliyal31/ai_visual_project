@@ -127,7 +127,7 @@
   .card .looks .gap { width:10px; }
   .card .looks button.swatch { width:30px; height:30px; padding:0; border-radius:50%; font-size:12px; line-height:1; color:#fff; }
   .card .looks button.swatch[aria-pressed="true"] { outline:3px solid #ffe0a8; outline-offset:1px; }
-  .card .looks button.swatch:disabled { opacity:.4; cursor:not-allowed; filter:grayscale(.5); }
+  .card .looks button.swatch:disabled { opacity:.65; cursor:not-allowed; filter:grayscale(.5); font-size:10.5px; font-weight:800; text-shadow:0 1px 2px #000; }
   #endTitle.caught { color:#ff9a7a; }
   #endTitle.won { color:#ffe08a; }
   /* What stars unlock, the player's name (asked before playing), and the leaderboard beside the menu. */
@@ -148,6 +148,17 @@
   .card .player input:focus { border-color:#ffe0a8; }
   .card .player input.ask { border-color:var(--alert); box-shadow:0 0 12px rgba(239,90,58,.75); }
   .card .player button:disabled { cursor:not-allowed; filter:grayscale(.5) brightness(.8); }
+  /* The admin account's password: shown only once the name typed is "admin". */
+  .card .player input#adminPass { width:8.5em; }
+  /* The menu's title, with "How to play" beside it; the keys and the owner explained on their own card (#tour). */
+  .card .titleRow { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  body[data-screen="menu"] #hint, body[data-screen="tour"] #hint { display:none; }
+  #tour .card { max-width:min(720px, 92vw); gap:10px; }
+  #tour .card h2 { font-size:30px; }
+  #tour .guide { margin:0; padding-left:18px; font-size:14.5px; font-weight:600; line-height:1.42; }
+  #tour .guide li { margin-bottom:5px; }
+  #tour .guide em { color:#ffd59a; font-style:normal; }
+  #tour .keys { margin-top:2px; }
   #menu .board { position:absolute; right:24px; top:50%; transform:translateY(-50%); width:240px; flex-direction:column; align-items:stretch;
                  gap:6px; padding:14px 16px 16px; white-space:normal; }
   #menu .board h2 { margin:0; font-size:20px; }
@@ -205,20 +216,9 @@
 
 <div class="screen" id="menu">
   <div class="card plaque">
-    <h1>Last One Awake</h1>
+    <div class="titleRow"><h1>Last One Awake</h1><button class="quiet small" id="howBtn">How to play</button></div>
     <p class="tag">3 a.m. Everyone's asleep. Except you.</p>
-    <p>Wreck the room before dawn, but every crash wakes him a little more, and if he sees you for long, you're caught. Reach the room's chaos goal and stay free until dawn to win the night. Winning a night earns a star, and each of the room's two missions another.</p>
-    <p class="unlocks" id="unlocksLine"></p>
-    <div class="keys">
-      <span><kbd>Mouse</kbd></span><span>look around</span>
-      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>move where you look</span>
-      <span><kbd>Shift</kbd></span><span>hold to run</span>
-      <span><kbd>Space</kbd></span><span>jump onto things</span>
-      <span><kbd>J</kbd> / click</span><span>swat</span>
-      <span><kbd>Esc</kbd></span><span>pause</span>
-      <span><kbd>C</kbd></span><span>behind the cat / room</span>
-      <span><kbd>M</kbd></span><span>mouse or keys only</span>
-    </div>
+    <p>Wreck the room before dawn without getting caught. Reach the chaos goal and stay free until dawn: a star for the night, and one for each of the room's two missions.</p>
     <div class="tiers" id="tiers" role="group" aria-label="Difficulty"></div>
     <div class="roomCard">
       <div class="head"><span><b id="roomName"></b> <i class="stars" id="roomStars"></i></span><small id="roomFacts"></small></div>
@@ -229,9 +229,11 @@
       <div class="row"><button class="quiet small" id="shuffleBtn">Another room</button><button class="quiet small" id="originalBtn">The original room</button></div>
     </div>
     <div class="looks" id="looks" aria-label="Your cat"></div>
+    <p class="unlocks" id="unlocksLine"></p>
     <div class="row player">
       <label for="playerName">Your name</label>
       <input id="playerName" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="type it to play">
+      <input id="adminPass" type="password" autocomplete="current-password" placeholder="admin password" aria-label="Admin password" hidden>
       <button id="playBtn">Play</button>
     </div>
     <p class="best"><span id="starsLine"></span> <span id="bestLine"></span></p>
@@ -247,6 +249,31 @@
   <div class="card plaque">
     <h2>Paused</h2>
     <div class="row"><button id="resumeBtn">Resume</button><button class="quiet" id="restartBtn">Restart</button><button class="quiet" id="pauseMenuBtn">Main menu</button></div>
+  </div>
+</div>
+
+<!-- How to play: the keys, and how to read the owner. It opens by itself before a player's first night. -->
+<div class="screen" id="tour" hidden>
+  <div class="card plaque">
+    <h2 id="tourTitle">How to play</h2>
+    <p>Every crash makes noise, and noise wakes him. The plaque in the top right says what he is doing:</p>
+    <ul class="guide">
+      <li><em>The bar</em> is how awake he is. Each crash fills it, and it drains while the room is quiet. At its marks he stirs, sits up, then gets out of bed.</li>
+      <li><em>The four dots</em> are how suspicious he is: not suspicious, suspicious, looking for you, hunting you.</li>
+      <li><em>Out of bed</em>, he walks to the noise, looks around, then goes back to sleep. The fan on the floor is what he can see: it turns red as he notices you, and a "!" over his head means he has seen you. Stay in his sight and you're caught.</li>
+      <li><em>Hide</em> under the bed, a table with a long cloth or a skirted armchair, or in a box: he never looks under or into things.</li>
+    </ul>
+    <div class="keys">
+      <span><kbd>Mouse</kbd></span><span>look around (click the game first)</span>
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>move where you look</span>
+      <span><kbd>Shift</kbd></span><span>hold to run</span>
+      <span><kbd>Space</kbd></span><span>jump onto things</span>
+      <span><kbd>J</kbd> / click</span><span>swat</span>
+      <span><kbd>Esc</kbd></span><span>pause</span>
+      <span><kbd>C</kbd></span><span>behind the cat / whole room</span>
+      <span><kbd>M</kbd></span><span>mouse or keys only</span>
+    </div>
+    <div class="row"><button id="tourGoBtn">Got it</button><button class="quiet" id="tourBackBtn" hidden>Back</button></div>
   </div>
 </div>
 
@@ -314,7 +341,10 @@ import { MISSIONS } from '../src/levels/missions.js';
 import { COATS, COLLARS, totalStars, tierOpen, starsToOpen, lookOpen, newlyUnlocked } from '../src/core/progress.js';
 import { createPlayers, cleanName, entryOf } from '../src/core/players.js';
 import { localBoard, sharedBoard } from '../src/core/board.js';
+import { isAdminName, checkAdminPassword } from '../src/core/admin.js';
+import { createFrameWatch } from '../src/core/frameWatch.js';
 import { BOARD } from './board-config.js';
+import { ADMIN } from './admin-config.js';
 import { buildRoom } from './look/room.js';
 import { createPropLook } from './look/propMeshes.js';
 import { createCatMesh } from './look/catMesh.js';
@@ -324,6 +354,7 @@ import { createPipeline, applyEnvironment } from './look/pipeline.js';
 import { softShadow } from './look/textures.js';
 
 const DT = tuning.physics.fixedStep;
+const PHYSICS_BUDGET = 10; // ms of physics steps a frame at most (frame(), below)
 const BEST_KEY = 'loa.bestChaos';
 const LEVEL_KEY = 'loa.level', TIER_KEY = 'loa.tier', PLAYED_KEY = 'loa.played';
 const STARS_KEY = 'loa.stars', COAT_KEY = 'loa.coat', COLLAR_KEY = 'loa.collar';
@@ -347,8 +378,16 @@ const UNLOCK = tuning.game.unlock;
 const players = createPlayers({ get: (k) => stored(k, null), set: store }, { legacyStars: stored(STARS_KEY, null) });
 const myStars = () => players.current?.stars ?? {};
 const stars = () => totalStars(myStars());
-const open = (t) => tierOpen(t, stars(), UNLOCK, { unlockAll });
-const pickLook = (list, key) => list.find((l) => l.id === stored(key, '') && lookOpen(l, stars(), { unlockAll })) ?? list[0];
+// The admin account (src/core/admin.js): the name "admin" and its password (checked against
+// the hash in admin-config.js) open everything, as ?unlock=all does, until this tab is closed
+// or another name plays. Its nights stay off the leaderboards.
+const ADMIN_KEY = 'loa.admin';
+const isAdmin = (p = players.current) => !!ADMIN && !!p && isAdminName(p.name);
+let adminIn = false;
+try { adminIn = isAdmin() && sessionStorage.getItem(ADMIN_KEY) === '1'; } catch {}
+const everything = () => unlockAll || adminIn;
+const open = (t) => tierOpen(t, stars(), UNLOCK, { unlockAll: everything() });
+const pickLook = (list, key) => list.find((l) => l.id === stored(key, '') && lookOpen(l, stars(), { unlockAll: everything() })) ?? list[0];
 let coat = pickLook(COATS, COAT_KEY), collar = pickLook(COLLARS, COLLAR_KEY);
 const lookNow = () => ({ coat: coat.colors, collar: collar.id === 'none' ? null : collar });
 
@@ -476,7 +515,7 @@ function useView() {
   else letGo();
   // In a night, the overview goes all the way round and is not dragged round by hand;
   // on the menu it is the diorama, turned a little either way at most.
-  const free = view === 'room' && document.body.dataset.screen !== 'menu';
+  const free = view === 'room' && !['menu', 'tour'].includes(document.body.dataset.screen);
   controls.enableRotate = !free;
   controls.minAzimuthAngle = free ? -Infinity : DIORAMA.min;
   controls.maxAzimuthAngle = free ? Infinity : DIORAMA.max;
@@ -500,6 +539,10 @@ function snapChase() {
 // The default camera turns with the mouse. Clicking the game hands the mouse to it (pointer
 // lock); Esc hands it back, which pauses the night. While it is the game's, a click swats.
 let mouseLostAt = -Infinity;
+// The game has had the mouse since the night last started or resumed. Only losing it then
+// pauses: a late "lost it" for an earlier hold (it can come after a switch back from another
+// tab) would otherwise pause the night again the moment Resume was pressed.
+let lockHeld = false;
 function grab() {
   const canvas = renderer.domElement;
   if (document.pointerLockElement === canvas) return;
@@ -509,9 +552,10 @@ function letGo() {
   if (document.pointerLockElement) document.exitPointerLock?.();
 }
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement === renderer.domElement) return;
+  if (document.pointerLockElement === renderer.domElement) { lockHeld = true; return; }
   keys.delete('KeyJ');
-  if (mouseView() && round.playing) { mouseLostAt = performance.now(); pause(); } // Esc took the mouse back
+  if (lockHeld && mouseView() && round.playing) { mouseLostAt = performance.now(); pause(); } // Esc took the mouse back
+  lockHeld = false;
 });
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== renderer.domElement || !mouseView()) return;
@@ -615,6 +659,23 @@ scene.add(ownerLook.group);
 keepAll(ownerLook.group);
 keepAll(catShadow);
 
+// What only debris wears (the bisque of a shard's break faces, flat-shaded and two-sided) had its
+// shaders compiled the first time something broke: a ~140 ms stall at the first smash of a night
+// (measured Dec 1). They are compiled on the first frame of each new world instead (frame()),
+// once the room's lamps are lit (their lights decide the shaders); a compile already made is a
+// cache hit.
+let compileDebris = true;
+function precompileDebris() {
+  const warm = new THREE.Group();
+  const box = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+  for (const m of meshFor.shared) if (m?.isMaterial) warm.add(new THREE.Mesh(box, m));
+  warm.position.set(0, -1, 0);
+  scene.add(warm);
+  try { renderer.compile(scene, camera); } catch {}
+  scene.remove(warm);
+  box.dispose();
+}
+
 // Noise you can see: a ring on the floor where something was heard, as big as it was loud.
 const rings = [];
 const ringGeo = new THREE.RingGeometry(0.86, 1, 48);
@@ -695,6 +756,7 @@ function newWorld() {
   homes = new Map(sceneProps.all.map((p) => [p.body, p.body.position.clone()]));
   broken = 0;
   caughtAt = null;
+  compileDebris = true;
 }
 
 function setNight(on) {
@@ -708,10 +770,12 @@ function setNight(on) {
 // ---------------------------------------------------------------- screens
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function show(screen) {
-  for (const id of ['menu', 'pause', 'end']) $(id).hidden = id !== screen;
+  for (const id of ['menu', 'pause', 'end', 'tour']) $(id).hidden = id !== screen;
   document.body.dataset.screen = screen ?? 'play';
   useView();
-  const primary = screen === 'menu' && !cleanName($('playerName').value) ? 'playerName' : { menu: 'playBtn', pause: 'resumeBtn', end: 'againBtn' }[screen];
+  const primary = screen === 'menu' && !cleanName($('playerName').value) ? 'playerName'
+    : screen === 'menu' && !$('adminPass').hidden ? 'adminPass'
+      : { menu: 'playBtn', pause: 'resumeBtn', end: 'againBtn', tour: 'tourGoBtn' }[screen];
   if (primary) $(primary).focus();
   else document.activeElement?.blur?.();
 }
@@ -761,10 +825,12 @@ function showMenu() {
     li.textContent = `${m.title}: ${describeMission(m)}`;
     return li;
   }));
-  $('roomBy').textContent = `Furniture placed by ${current.designedBy}.${MISSIONS[current.id]?.by ? ` Missions by ${MISSIONS[current.id].by}.` : ''}`;
+  // Who made the room, briefly (the full credit stays in catalog.js and missions.js).
+  const credit = (s) => String(s).replace(/ through Google's Gemini API/g, '').replace(/ through Ollama/g, '').replace(/, checked by validate\.js/g, '').replace(/\.$/, '');
+  $('roomBy').textContent = `Furniture placed by ${credit(current.designedBy)}${MISSIONS[current.id]?.by ? `; missions by ${credit(MISSIONS[current.id].by)}` : ''}.`;
   $('shuffleBtn').hidden = roomsIn(tier, LEVELS).length < 2;
   $('originalBtn').hidden = level.id === 'original';
-  $('starsLine').textContent = `${players.current ? `${players.current.name}: ` : ''}★ ${stars()} of ${LEVELS.length * 3}${unlockAll ? ' (everything unlocked)' : ''} ·`;
+  $('starsLine').textContent = `${players.current ? `${players.current.name}: ` : ''}★ ${stars()} of ${LEVELS.length * 3}${adminIn ? ' (admin: everything unlocked, off the leaderboard)' : unlockAll ? ' (everything unlocked)' : ''} ·`;
   showLooks();
 }
 /** The coats and collars: open ones to pick, locked ones with the stars they need. */
@@ -773,7 +839,7 @@ function showLooks() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'swatch';
-    const isOpen = lookOpen(look, stars(), { unlockAll });
+    const isOpen = lookOpen(look, stars(), { unlockAll: everything() });
     b.disabled = !isOpen;
     b.title = isOpen ? look.name : `${look.name}: ${look.stars} ★ to open`;
     b.setAttribute('aria-pressed', String(look.id === chosen.id));
@@ -784,7 +850,7 @@ function showLooks() {
       b.style.background = look.color != null ? hex(look.color) : 'linear-gradient(var(--wood-hi), var(--wood-lo))';
       b.textContent = look.bell ? '🔔' : look.color == null ? '–' : '';
     }
-    if (!isOpen) b.textContent = '🔒';
+    if (!isOpen) b.textContent = `${look.stars}★`; // a locked look shows the stars that open it
     b.onclick = () => setLook(kind, look.id);
     return b;
   };
@@ -797,7 +863,7 @@ function showLooks() {
 function setLook(kind, id) {
   const list = kind === 'coat' ? COATS : COLLARS;
   const look = list.find((l) => l.id === id);
-  if (!look || !lookOpen(look, stars(), { unlockAll })) return;
+  if (!look || !lookOpen(look, stars(), { unlockAll: everything() })) return;
   if (kind === 'coat') { coat = look; store(COAT_KEY, id); } else { collar = look; store(COLLAR_KEY, id); }
   redressCat();
   showLooks();
@@ -814,14 +880,16 @@ function redressCat() {
 
 // --------------------------------------------------------------- players
 /** The name in the box, as the player now: their stars, rooms and looks. False (and the box asks) if it is empty. */
-function choosePlayer() {
+function choosePlayer({ refresh = false } = {}) {
   const box = $('playerName');
+  if (needsAdminLogin()) { syncName(); $('adminPass').focus(); return false; } // the admin account wants its password first
   const before = players.current?.id;
   const p = players.choose(box.value);
   if (!p) { box.classList.add('ask'); box.focus(); return false; }
   box.value = p.name;
   box.classList.remove('ask');
-  if (p.id !== before) {
+  if (adminIn && !isAdmin(p)) setAdmin(false); // another name plays: the admin is logged out
+  if (p.id !== before || refresh) {
     // Someone else's stars: what is open to them, and the looks they may wear.
     coat = pickLook(COATS, COAT_KEY);
     collar = pickLook(COLLARS, COLLAR_KEY);
@@ -832,18 +900,73 @@ function choosePlayer() {
   }
   return true;
 }
-/** Play, once there is a name to play as. */
-function startNight() {
-  if (choosePlayer()) play();
+/** The name typed is the admin account's, and it isn't logged in yet. */
+const needsAdminLogin = () => !!ADMIN && isAdminName($('playerName').value) && !adminIn;
+function setAdmin(on) {
+  adminIn = on;
+  try { if (on) sessionStorage.setItem(ADMIN_KEY, '1'); else sessionStorage.removeItem(ADMIN_KEY); } catch {}
+  syncName();
 }
-const syncName = () => { $('playBtn').disabled = !cleanName($('playerName').value); };
+/** Check the admin password; right, everything opens on the menu (the player then picks and plays). */
+async function logInAdmin() {
+  const pass = $('adminPass');
+  if (!pass.value) { pass.classList.add('ask'); pass.focus(); return; }
+  let ok = false;
+  try { ok = await checkAdminPassword(pass.value, ADMIN); } catch {}
+  pass.value = '';
+  if (!ok) {
+    pass.classList.add('ask');
+    pass.placeholder = 'wrong password';
+    syncName();
+    pass.focus();
+    return;
+  }
+  pass.placeholder = 'admin password';
+  setAdmin(true);
+  choosePlayer({ refresh: true });
+  showMenu();
+  toast('Admin: everything is unlocked');
+  $('playBtn').focus();
+}
+/** Play, once there is a name to play as (and, for a first night, after How to play). */
+async function startNight() {
+  if (needsAdminLogin()) return logInAdmin();
+  if (!choosePlayer()) return;
+  if (!toured.includes(players.current.id)) return openTour(true);
+  play();
+}
+// How to play (#tour): the keys and how to read the owner. A player sees it before their first
+// night (each name once), and the menu's "How to play" opens it any time.
+const TOURED_KEY = 'loa.toured';
+let toured = stored(TOURED_KEY, []), tourStarts = false;
+function openTour(starting) {
+  tourStarts = starting;
+  $('tourTitle').textContent = starting ? 'Your first night' : 'How to play';
+  $('tourGoBtn').textContent = starting ? 'Start the night' : 'Got it';
+  $('tourBackBtn').hidden = !starting;
+  show('tour');
+}
+function tourGo() {
+  if (!tourStarts) return show('menu');
+  if (players.current) { toured = [...new Set([...toured, players.current.id])]; store(TOURED_KEY, toured); }
+  play();
+}
+function syncName() {
+  const login = needsAdminLogin();
+  const pass = $('adminPass');
+  pass.hidden = !login;
+  if (!login) { pass.value = ''; pass.classList.remove('ask'); pass.placeholder = 'admin password'; }
+  $('playBtn').textContent = login ? 'Log in' : 'Play';
+  $('playBtn').disabled = !cleanName($('playerName').value) || (login && !pass.value);
+}
 $('playerName').addEventListener('input', () => { $('playerName').classList.remove('ask'); syncName(); });
-$('playerName').addEventListener('change', () => { if (cleanName($('playerName').value)) choosePlayer(); });
+$('playerName').addEventListener('change', () => { if (cleanName($('playerName').value) && !needsAdminLogin()) choosePlayer(); });
+$('adminPass').addEventListener('input', () => { $('adminPass').classList.remove('ask'); syncName(); });
 
 // ----------------------------------------------------------- leaderboard
 // Everyone, online, when board-config.js says where the shared table is (src/core/board.js);
 // this computer's players otherwise, or while the shared one can't be reached.
-const localScores = localBoard(players);
+const localScores = localBoard({ list: () => players.list().filter((p) => !isAdmin(p)) }); // never the admin account
 const sharedScores = BOARD ? sharedBoard(BOARD) : null;
 let boardRank = null, boardAsked = 0;
 async function showBoard() {
@@ -870,14 +993,14 @@ async function showBoard() {
 }
 /** Put the player's line on the shared board (this computer's has it already). */
 function submitScore() {
-  if (!sharedScores || !players.current) return Promise.resolve();
+  if (!sharedScores || !players.current || isAdmin()) return Promise.resolve(); // admin nights stay off it
   return sharedScores.submit(entryOf(players.current)).catch(() => {});
 }
 
 // What stars unlock, from the same numbers that unlock it.
-$('unlocksLine').textContent = `Stars unlock skins for your cat: ${COATS.filter((c) => c.stars).map((c) => `${c.name} (${c.stars} ★)`).join(', ')}; `
-  + `accessories: ${COLLARS.filter((c) => c.stars).map((c) => `${c.name.toLowerCase()} (${c.stars} ★)`).join(', ')}; `
-  + `and harder rooms: Medium (${UNLOCK.medium} ★) and Hard (${UNLOCK.hard} ★).`;
+// (Each locked skin and accessory shows the stars it needs; hover it for its name.)
+$('unlocksLine').textContent = `Stars unlock Medium (${UNLOCK.medium} ★) and Hard (${UNLOCK.hard} ★) rooms, `
+  + `${COATS.filter((c) => c.stars).length} skins and ${COLLARS.filter((c) => c.stars).length} accessories (the number on each).`;
 /** Play this room next (and draw it). */
 function setRoom(next) {
   if (next.id !== level.id) {
@@ -930,6 +1053,9 @@ function play() {
   keys.clear();
   homeCamera();
   snapChase();
+  lockHeld = false;
+  warmUp();
+  resetPerf();
   show(null);
   snapOverview();
 }
@@ -949,7 +1075,11 @@ function pause() {
   show('pause');
 }
 function resume() {
+  if (round.state !== 'paused') return;
   round.resume();
+  keys.clear();
+  lockHeld = false; // the mouse is asked for again; a late "lost it" from before must not pause
+  warmUp();
   show(null);
 }
 function end() {
@@ -961,11 +1091,13 @@ function end() {
   const before = stars(), prev = myStars()[level.id] ?? 0;
   players.record(level.id, got);
   const mine = entryOf(players.current);
-  $('endPlayer').textContent = `${mine.name}: ★ ${mine.stars} in all, ${mine.finished} ${mine.finished === 1 ? 'room' : 'rooms'} finished.`;
+  $('endPlayer').textContent = `${mine.name}: ★ ${mine.stars} in all, ${mine.finished} ${mine.finished === 1 ? 'room' : 'rooms'} finished.`
+    + (isAdmin() ? ' Admin nights stay off the leaderboard.' : '');
   submitScore().then(() => showBoard()).then(() => {
     if (boardRank) $('endPlayer').textContent += ` #${boardRank} on the leaderboard.`;
   });
-  const unlocked = unlockAll ? [] : newlyUnlocked(before, stars(), UNLOCK);
+  if (perfLog) console.table(perf.worst); // ?perf: the night's slowest frames
+  const unlocked = everything() ? [] : newlyUnlocked(before, stars(), UNLOCK);
   const more = roomsIn(tier, LEVELS).length > 1;
   $('nextBtn').hidden = !more;
   $('endRoom').textContent = `${level.name} · ${TIERS.find((t) => t.id === tierOfRoom(byId(level.id) ?? level.spec)).name}`;
@@ -1002,6 +1134,9 @@ $('nextBtn').onclick = nextRound;
 $('shuffleBtn').onclick = () => { anotherRoom(); $('playBtn').focus(); };
 $('originalBtn').onclick = () => { originalRoom(); $('playBtn').focus(); };
 $('endMenuBtn').onclick = toMenu;
+$('howBtn').onclick = () => openTour(false);
+$('tourGoBtn').onclick = tourGo;
+$('tourBackBtn').onclick = () => show('menu');
 
 // ------------------------------------------------------------------ input
 const keys = new Set();
@@ -1013,6 +1148,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (screen === 'play') pause();
     else if (screen === 'pause' && performance.now() - mouseLostAt > 400) resume(); // not the Esc that just freed the mouse
+    else if (screen === 'tour') show('menu');
     return;
   }
   if (screen !== 'play') {
@@ -1020,7 +1156,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       e.preventDefault();
       const after = round.state === 'won' && !$('nextBtn').hidden ? nextRound : play;
-      ({ menu: startNight, pause: resume, end: after })[screen]?.();
+      ({ menu: startNight, pause: resume, end: after, tour: tourGo })[screen]?.();
     }
     // Left and right pick the difficulty on the menu.
     if (screen === 'menu' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
@@ -1053,7 +1189,14 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') { pipeline.paint.enabled = !pipeline.paint.enabled; toast(pipeline.paint.enabled ? 'Painted' : 'Unpainted'); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); pause(); });
+// Away from the game (another tab, another window): pause. A blur that the page gets straight
+// back (some browsers blur it for a moment while they hand the mouse to the game) is not
+// leaving, or it would pause the moment Resume is pressed.
+addEventListener('blur', () => {
+  keys.clear();
+  setTimeout(() => { if (!document.hasFocus()) pause(); }, 150);
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { keys.clear(); pause(); } });
 
 // ------------------------------------------------------------------- HUD
 const OWNER_TEXT = {
@@ -1140,13 +1283,24 @@ function frame(dt) {
     : steer === 'keys' ? inputFromKeys(keys)
       : cameraRelativeInput(keys, view === 'behind' && chase ? chase.forward : { x: -Math.cos(overviewYaw), z: -Math.sin(overviewYaw) }));
   document.body.classList.toggle('mouseFree', mouseView() && document.pointerLockElement !== renderer.domElement);
-  // Fixed 120 Hz steps, capped; paused, nothing moves.
+  // Fixed 120 Hz steps, capped at 8 a frame and at PHYSICS_BUDGET ms of them; paused, nothing
+  // moves. A big smash wakes every body near it, and a step then costs up to ten times more
+  // (measured Dec 1: 0.3 ms calm, 3 ms at the 95th percentile with 80 awake on this M4). On a
+  // slower laptop the steps owed piled up and the frame rate fell to 15 (the playtests); with
+  // the budget the world runs a little slow for that moment instead, and the frames keep coming.
+  const physicsFrom = performance.now();
+  lastFrame.steps = 0;
   if (round.state !== 'paused') {
     acc += dt;
-    let n = 0;
-    while (acc >= DT && n < 8) { physics.step(); acc -= DT; n++; }
-    if (n === 8) acc = 0;
+    let n = 0, over = false;
+    while (acc >= DT && n < 8 && !over) {
+      physics.step(); acc -= DT; n++;
+      over = performance.now() - physicsFrom > PHYSICS_BUDGET;
+    }
+    if (n === 8 || over) acc = Math.min(acc, DT); // the steps owed are dropped, not carried into the next frame
+    lastFrame.steps = n;
   }
+  lastFrame.physicsMs = performance.now() - physicsFrom;
 
   // Props and debris: add meshes for new bodies, drop the ones that are gone.
   const live = new Set();
@@ -1168,6 +1322,7 @@ function frame(dt) {
   for (const [body, mesh] of views) {
     if (!live.has(body)) { scene.remove(mesh); releaseLater(mesh); views.delete(body); }
   }
+  if (compileDebris) { compileDebris = false; precompileDebris(); } // the night's lamps are in: see precompileDebris
 
   // The chase camera swings round behind the cat.
   const chased = chasing() && chase;
@@ -1240,24 +1395,42 @@ showBoard();
 // step down: fewer pixels first (under 55 FPS, which the brush hides, e.g. a
 // fanless laptop that has got hot), then the plain render (under 40).
 const QUALITY = [() => renderer.setPixelRatio(Math.min(devicePixelRatio, 1)), () => { pipeline.enabled = false; }];
-const QUALITY_FLOOR = [55, 40]; // FPS below which each step is taken
-let quality = 0, fpsFrames = 0, fpsTime = 0, slowFor = 0;
-const warmUntil = performance.now() + 4000; // shaders compile and the owner loads: not a slow machine
+// FPS below which each step is taken (src/core/frameWatch.js: 3 s under it; a stall, such as
+// coming back from another tab, doesn't count).
+const watch = createFrameWatch({ floors: [55, 40] });
+watch.warm(performance.now() + 4000); // shaders compile and the owner loads: not a slow machine
+/** A night starts or goes on: its first moments (new meshes, a page coming back) don't count as slow. */
+function warmUp(ms = 1500) { watch.warm(performance.now() + ms); }
 function watchFrameRate(elapsed) {
-  if (performance.now() < warmUntil) return;
-  fpsFrames++;
-  fpsTime += elapsed;
-  if (fpsTime < 0.5) return;
-  const fps = fpsFrames / fpsTime;
-  $('fps').textContent = `${Math.round(fps)} fps`;
-  slowFor = quality < QUALITY.length && fps < QUALITY_FLOOR[quality] && document.visibilityState === 'visible' ? slowFor + fpsTime : 0;
-  fpsFrames = fpsTime = 0;
-  if (slowFor >= 3 && quality < QUALITY.length) {
-    QUALITY[quality++]();
+  const r = watch.frame(elapsed, performance.now(), { visible: document.visibilityState === 'visible' });
+  if (r) $('fps').textContent = `${Math.round(watch.fps)} fps`;
+  if (r === 'lower') {
+    QUALITY[watch.step - 1]();
     resize();
-    slowFor = 0;
     toast('Lighter rendering for this machine');
   }
+}
+
+// The slowest frames of each night and what was going on in them, to find what makes the frame
+// rate drop: game.perf (with ?perf, printed as a table when the night ends).
+const perfLog = new URLSearchParams(location.search).has('perf');
+const perf = { worst: [], frames: 0, slow: 0 };
+const lastFrame = { physicsMs: 0, steps: 0 };
+function resetPerf() { perf.worst = []; perf.frames = 0; perf.slow = 0; }
+function notePerf(gapMs, workMs) {
+  if (round.state !== 'playing' || watch.warming(performance.now())) return;
+  perf.frames++;
+  if (gapMs < 1000 / 30 || gapMs > 250) return; // fine, or a stall (another tab), not a slow frame
+  perf.slow++;
+  const tenth = (v) => Math.round(v * 10) / 10;
+  perf.worst.push({
+    at: tenth(round.elapsed), gapMs: Math.round(gapMs), workMs: tenth(workMs), physicsMs: tenth(lastFrame.physicsMs), steps: lastFrame.steps,
+    bodies: physics.props.length + physics.debris.length, debris: physics.debris.length,
+    awake: physics.world.bodies.filter((b) => b.mass > 0 && b.sleepState !== 2).length,
+    owner: owner.state.motor, view: `${view}/${steer}`, quality: watch.step,
+  });
+  perf.worst.sort((a, b) => b.gapMs - a.gapMs);
+  perf.worst.length = Math.min(perf.worst.length, 12);
 }
 
 let last = performance.now();
@@ -1265,12 +1438,14 @@ function tick() {
   requestAnimationFrame(tick);
   const now = performance.now();
   watchFrameRate((now - last) / 1000);
-  const dt = Math.min((now - last) / 1000, 0.1);
+  const gap = now - last;
+  const dt = Math.min(gap / 1000, 0.1);
   last = now;
   frame(dt);
   controls.update();
   pipeline.render();
   releaseNow();
+  notePerf(gap, performance.now() - now);
 }
 tick();
 
@@ -1279,7 +1454,7 @@ window.game = {
   get physics() { return physics; }, get cat() { return cat; }, get owner() { return owner; }, get noise() { return noise; },
   round, keys, camera, controls, renderer, scene,
   frame, play, toMenu, pause, resume, setNight, homeCamera, selectTier, anotherRoom, nextRound,
-  players, startNight, showBoard,
+  players, startNight, showBoard, openTour, tourGo, get admin() { return adminIn; }, perf, get quality() { return watch.step; },
   setRoom: (id) => setRoom(byId(id)),
   chaseCam, get view() { return view; }, get steer() { return steer; }, get overviewYaw() { return overviewYaw; }, get chase() { return chase; }, turnRoom,
   setLook,
