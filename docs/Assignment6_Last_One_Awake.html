@@ -43,8 +43,8 @@ Pillars: <b>physics &amp; dynamics</b> (first), <b>collision detection</b> and <
 
 <div class="links">
   <p><b>Feature-complete build (WebGL, hosted):</b> <a href="https://antarathapliyal31.github.io/ai_visual_project/harness/play.html">https://antarathapliyal31.github.io/ai_visual_project/harness/play.html</a></p>
-  <p><b>Build zip:</b> <a href="https://github.com/Antarathapliyal31/ai_visual_project/archive/refs/heads/Rushi.zip">https://github.com/Antarathapliyal31/ai_visual_project/archive/refs/heads/Rushi.zip</a> · Unzip, run <code>python3 -m http.server 8550</code> in the folder, open <code>localhost:8550/harness/play.html</code>.</p>
-  <p><b>Source code (public):</b> <a href="https://github.com/Antarathapliyal31/ai_visual_project/tree/Rushi">https://github.com/Antarathapliyal31/ai_visual_project</a> (branches <code>Rushi</code> and <code>main</code> hold the same build) · <code>npm install &amp;&amp; npm test</code> runs 428 headless tests.</p>
+  <p><b>Build zip:</b> <a href="https://github.com/Antarathapliyal31/ai_visual_project/archive/refs/heads/main.zip">https://github.com/Antarathapliyal31/ai_visual_project/archive/refs/heads/main.zip</a> · Unzip, run <code>python3 -m http.server 8550</code> in the folder, open <code>localhost:8550/harness/play.html</code>.</p>
+  <p><b>Source code (public):</b> <a href="https://github.com/Antarathapliyal31/ai_visual_project">https://github.com/Antarathapliyal31/ai_visual_project</a></p>
 </div>
 
 <h2>1. Feature-complete release notes: changes since the Beta (Assignment 5, Nov 11)</h2>
@@ -74,23 +74,29 @@ Pillars: <b>physics &amp; dynamics</b> (first), <b>collision detection</b> and <
 </ul>
 
 <h2>2. User study: peer playtesting</h2>
-<p><b>Methodology.</b> On Nov 23–24 we sent five classmates from outside our group the link to the hosted build and a short feedback form. They played on their own computers, without us there, and filled in the form afterwards. We sent only the links, so the menu and the on-screen hints had to teach the controls. The form asked the brief's three interview questions (the most confusing or frustrating moment; how intuitive the controls were, 1–10; glitches or lag, and when), then how the night ended, their setup, the difficulty and four 1–5 ratings. Its last page, written for an observer, asked where they got stuck, the lowest FPS they saw (the game shows it), prompts they missed and glitches; with no one watching, players 3–5 answered it themselves. As the sessions were not observed, we have no think-aloud or silent notes of our own. Players 1 and 2 answered an earlier version of the form, without the written “most confusing” answer, the setup question or the last page (– in the table).</p>
-<p><b>Subject feedback.</b></p>
+<p><b>Methodology.</b> On Nov 23–24, five classmates from outside our group played the hosted build on their own computers. Against the brief's four steps:</p>
+<ol>
+  <li><b>Introduction:</b> with the link, we sent a brief introduction to the game. The controls were shown on the game's main screen.</li>
+  <li><b>Observation (think-aloud):</b> not done. We sent the links and were not physically present, so we could not watch them play or hear them think aloud.</li>
+  <li><b>Silent note-taking:</b> not done, for the same reason. Instead, the form's last page asked the players themselves where they got stuck, the lowest FPS they saw (the game shows it), prompts they missed and glitches.</li>
+  <li><b>Post-play interview:</b> a feedback form, filled in after playing. It asked the brief's three questions (the most confusing or frustrating moment; how intuitive the controls were, 1–10; glitches or lag, and when), then how the night ended, their setup, the difficulty and four 1–5 ratings.</li>
+</ol>
+<p><b>Subject feedback.</b> In the Controls column, 1 = hard to figure out and 10 = immediately intuitive (the form's own labels).</p>
 <table class="study">
-  <tr><th style="width:3%">#</th><th style="width:10%">Setup</th><th style="width:11%">Night; difficulty</th><th style="width:8%">Controls (1–10)</th><th style="width:25%">Most confusing or frustrating</th><th style="width:26%">Glitches or lag (when)</th><th>Form's last page (their own notes)</th></tr>
-  <tr><td>1</td><td>–</td><td>Caught; about right</td><td>6</td><td>–</td><td>“There were lags” (no time given).</td><td>–</td></tr>
-  <tr><td>2</td><td>–</td><td>Caught; about right</td><td>8</td><td>–</td><td>None.</td><td>–</td></tr>
-  <tr><td>3</td><td>MacBook</td><td>Stopped early; about right</td><td>10</td><td>None (“N/A”).</td><td>After a switch to another tab, Resume didn't restart the game; it was closed and played again, smoothly.</td><td>Glitch: “loading”; not stuck, no missed prompts.</td></tr>
-  <tr><td>4</td><td>Laptop, mouse</td><td>Dawn; much too easy</td><td>7</td><td>A cluttered welcome menu (suggests a first-play tour), and the owner's state (top right) was unclear: explain his states at the start.</td><td>The owner's head spun erratically while he knelt on the bed. Full lighting is “so dark and murky”; plain looks clean.</td><td>Lowest 68 FPS.</td></tr>
-  <tr><td>5</td><td>Chrome, MacBook, trackpad</td><td>Caught; about right</td><td>8</td><td>None: “well balanced”.</td><td>None: “it worked smooth”.</td><td>Lowest 15 FPS (no time given), though they said it ran smoothly; not stuck, no missed prompts, no glitches.</td></tr>
+  <tr><th style="width:10%">Player</th><th style="width:9%">Setup</th><th style="width:10%">Night; difficulty</th><th style="width:7%">Controls (1–10)</th><th style="width:23%">Most confusing or frustrating</th><th style="width:24%">Glitches or lag (when)</th><th>Form's last page (their own notes)</th></tr>
+  <tr><td>Harjeet</td><td>–</td><td>Caught; about right</td><td>6</td><td>–</td><td>“There were lags” (no time given).</td><td>–</td></tr>
+  <tr><td>Isha</td><td>–</td><td>Caught; about right</td><td>8</td><td>–</td><td>None.</td><td>–</td></tr>
+  <tr><td>Soumya</td><td>MacBook</td><td>Stopped early; about right</td><td>10</td><td>None (“N/A”).</td><td>After a switch to another tab, Resume didn't restart the game; it was closed and played again, smoothly.</td><td>Glitch: “loading”; not stuck, no missed prompts.</td></tr>
+  <tr><td>Karmvirsinh Parmar</td><td>Laptop, mouse</td><td>Dawn; much too easy</td><td>7</td><td>A cluttered welcome menu (suggests a first-play tour), and the owner's state (top right) was unclear: explain his states at the start.</td><td>The owner's head spun erratically while he knelt on the bed. Full lighting is “so dark and murky”; plain looks clean.</td><td>Lowest 68 FPS.</td></tr>
+  <tr><td>Pradhyumna Kiledar</td><td>Chrome, MacBook, trackpad</td><td>Caught; about right</td><td>8</td><td>None: “well balanced”.</td><td>None: “it worked smooth”.</td><td>Lowest 15 FPS (no time given), though they said it ran smoothly; not stuck, no missed prompts, no glitches.</td></tr>
 </table>
 <p><b>Summary.</b> Controls averaged <b>7.8/10</b> (6–10); no written answer named them as a problem. <b>Difficulty:</b> four found it about right; three were caught, one stopped early, and the one who reached dawn found it much too easy. Goal clarity, reading the owner and knocking things over each averaged 4.2/5 (reading the owner went down to 3), and enjoyment 4.4/5. <b>UI confusion</b> was about the owner's states and a busy menu. <b>Performance</b> varied: one player felt lag, another reported a low of 15 FPS on a MacBook while saying it ran smoothly, and a third never dropped below 68. Two <b>bugs</b>: Resume after a tab switch, and the owner's head spinning while he knelt.</p>
 <p><b>Action items for Assignment 7</b>, from this playtest data:</p>
 <ol>
-  <li><b>Fix Resume after a tab switch</b> (player 3): reproduce it with each camera and steering setting, and make Resume carry on the night every time.</li>
-  <li><b>Find the frame-rate drops</b> (player 1's lag; the 15 FPS player 5 reported on a MacBook): log the slowest moments of play and fix the worst. The game already falls back to the plain render below 40 FPS, so a drop to 15 needs a closer look.</li>
-  <li><b>Explain the owner and tidy the menu</b> (player 4; player 3 rated reading the owner 3/5): say what his states mean when a first night starts, and make the menu less crowded.</li>
-  <li><b>Visual fixes</b> (player 4): stop the owner's head spinning while he kneels on the bed, and lighten the full look.</li>
+  <li><b>Fix Resume after a tab switch</b> (Soumya): reproduce it with each camera and steering setting, and make Resume carry on the night every time.</li>
+  <li><b>Find the frame-rate drops</b> (Harjeet's lag; the 15 FPS Pradhyumna reported on a MacBook): log the slowest moments of play and fix the worst. The game already falls back to the plain render below 40 FPS, so a drop to 15 needs a closer look.</li>
+  <li><b>Explain the owner and tidy the menu</b> (Karmvirsinh; Soumya rated reading the owner 3/5): say what his states mean when a first night starts, and make the menu less crowded.</li>
+  <li><b>Visual fixes</b> (Karmvirsinh): stop the owner's head spinning while he kneels on the bed, and lighten the full look.</li>
 </ol>
 
 <h2>3. Schedule for the rest of the semester</h2>
