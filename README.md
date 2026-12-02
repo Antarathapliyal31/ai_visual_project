@@ -25,6 +25,15 @@ If you joined the team mid-week, read those two docs before writing any code.
 
 ---
 
+## Quieter paws (Dec 2)
+
+The owner was far too sensitive to the cat itself. Measured in the original room:
+- one jump beside the bed took his wake meter to 0.42, nearly sitting up;
+- three jumps got him out of bed;
+- three jumps 2.4 m away made him sit up.
+
+A landing is a 3 kg cat stopping, 13–15 N·s, and the padding only cut that to about a third. Now the cat's own bumps and landings are quieter (`tuning.noise.catFactor` 0.35 → 0.15). They can also take his wake meter no higher than stirring (`catWakeCap` 0.2, applied in `createNoise`): jumping beside his head again and again makes him stir at most, and only what the cat knocks over or breaks gets him up. He still hears it: a landing right next to him while he is up still draws him over. The tests are in `tests/noise/catNoise.test.js`, and the coupling proof is unchanged.
+
 ## More for the cat to wear (Dec 2)
 
 Stars now dress the cat as well as colour it. On top of the five skins there are four slots, one thing in each (`src/core/progress.js` `ACCESSORY_SLOTS`; drawn in `harness/look/catMesh.js`):

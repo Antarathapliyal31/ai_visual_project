@@ -141,7 +141,10 @@ export const tuning = {
     impulseFloor: 0.05,      // N·s; a new contact below this makes no sound
     settleSteps: 60,         // steps at the start while everything is set down: silent
     impulseScale: 0.3,       // N·s; loudness grows with ln(1 + impulse / impulseScale)
-    catFactor: 0.35,         // the cat's padded paws: its own bumps and landings are quieter
+    catFactor: 0.15,         // the cat's padded paws: its own bumps and landings are quieter (0.35 until Dec 2: one jump
+                             // beside the bed took him to 0.42, three got him out of bed)
+    catWakeCap: 0.2,         // the cat's own sounds wake him no further than this (stirring): only what it knocks
+                             // over or breaks gets him up
     falloff: 2.5,            // m; heard loudness is halved this far from the owner's head
     minHeard: 0.01,          // quieter than this, he doesn't hear it at all
     wakeGain: 0.55,          // wake added per unit of heard loudness

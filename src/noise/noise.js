@@ -12,7 +12,8 @@
 //  - Loudness grows with the log of the impulse, so a small knock still
 //    registers and one crash can't pin the meter, and is scaled by the
 //    material pair's loudness from B's table (ceramic on wood rings, paper
-//    thuds). The cat's own bumps and landings are padded.
+//    thuds). The cat's own bumps and landings are padded, and can make him
+//    stir at most (tuning.noise.catWakeCap).
 //  - What the owner hears falls off with distance from the impact to his
 //    head, and adds to the wake meter, which drains slowly once it has been
 //    quiet for a while.
@@ -103,10 +104,10 @@ export function createWakeMeter(cfg) {
   let level = 0, quietFor = Infinity;
   return {
     get level() { return level; },
-    /** Add heard loudness. */
-    hear(heard) {
+    /** Add heard loudness, taking the level no higher than `cap` (it is never lowered). */
+    hear(heard, cap = 1) {
       if (heard <= 0) return level;
-      level = Math.min(1, level + heard * cfg.wakeGain);
+      level = Math.max(level, Math.min(cap, level + heard * cfg.wakeGain));
       quietFor = 0;
       return level;
     },
@@ -148,7 +149,11 @@ export function createNoise(physics, opts) {
       const d = Math.hypot(e.point.x - ear.x, e.point.y - ear.y, e.point.z - ear.z);
       const heardLoudness = loudness * falloff(d, cfg);
       if (heardLoudness < cfg.minHeard) return;
-      meter.hear(heardLoudness);
+      // The cat's own landings and bumps can make him stir at most; what it knocks over or breaks
+      // (a prop's own impacts) is what gets him up. He still hears them: a landing right by him
+      // while he is up still draws him over (owner.hear).
+      const byCat = e.matA === 'cat' || e.matB === 'cat';
+      meter.hear(heardLoudness, byCat ? cfg.catWakeCap ?? 1 : 1);
       loudest = Math.max(loudest, heardLoudness);
       opts.onNoise?.({ position: e.point, loudness, heardLoudness, impact: e });
     },
