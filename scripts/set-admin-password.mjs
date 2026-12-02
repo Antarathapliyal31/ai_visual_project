@@ -4,6 +4,9 @@
 //   node scripts/set-admin-password.mjs              type a new password (twice, not shown)
 //   node scripts/set-admin-password.mjs --generate   make a random one and save it in
 //                                                    admin-password.local.txt (git ignores it)
+//   node scripts/set-admin-password.mjs --from-file  use the password written in that file
+//                                                    (after editing it by hand: the file alone
+//                                                    changes nothing, the hash is what the game checks)
 //
 // Then reload the game and log in on the menu with the name "admin".
 
@@ -45,7 +48,11 @@ function generated() {
 }
 
 let password;
-if (process.argv.includes('--generate')) {
+if (process.argv.includes('--from-file')) {
+  const { readFileSync } = await import('node:fs');
+  password = readFileSync(LOCAL, 'utf8').match(/^password: (.+)$/m)?.[1]?.trim();
+  if (!password) { console.error(`No "password: ..." line in ${LOCAL}.`); process.exit(1); }
+} else if (process.argv.includes('--generate')) {
   password = generated();
   writeFileSync(LOCAL, `Last One Awake admin login (keep this file out of git; .gitignore has it)\nname: ${ADMIN_NAME}\npassword: ${password}\n`, { mode: 0o600 });
 } else {
@@ -66,4 +73,4 @@ export const ADMIN = {
   hash: '${hash}',
 };
 `);
-console.log(`Admin password set: harness/admin-config.js has its hash.${process.argv.includes('--generate') ? ` The password is in ${LOCAL}.` : ''}`);
+console.log(`Admin password set: harness/admin-config.js has its hash.${process.argv.includes('--generate') || process.argv.includes('--from-file') ? ` The password is the one in ${LOCAL}.` : ''}`);
