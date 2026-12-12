@@ -154,6 +154,7 @@
   .card .player input#adminPass { width:8.5em; }
   /* The menu's title, with "How to play" beside it; the keys and the owner explained on their own card (#tour). */
   .card .titleRow { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .card .titleRow .titleBtns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
   body[data-screen="menu"] #hint, body[data-screen="tour"] #hint { display:none; }
   #tour .card { max-width:min(720px, 92vw); gap:10px; }
   #tour .card h2 { font-size:30px; }
@@ -218,7 +219,7 @@
 
 <div class="screen" id="menu">
   <div class="card plaque">
-    <div class="titleRow"><h1>Last One Awake</h1><button class="quiet small" id="howBtn">How to play</button></div>
+    <div class="titleRow"><h1>Last One Awake</h1><span class="titleBtns"><button class="quiet small" id="soundBtn">Sound on</button><button class="quiet small" id="howBtn">How to play</button></span></div>
     <p class="tag">3 a.m. Everyone's asleep. Except you.</p>
     <p>Wreck the room before dawn without getting caught. Reach the chaos goal and stay free until dawn: a star for the night, and one for each of the room's two missions.</p>
     <div class="tiers" id="tiers" role="group" aria-label="Difficulty"></div>
@@ -250,7 +251,7 @@
 <div class="screen" id="pause" hidden>
   <div class="card plaque">
     <h2>Paused</h2>
-    <div class="row"><button id="resumeBtn">Resume</button><button class="quiet" id="restartBtn">Restart</button><button class="quiet" id="pauseMenuBtn">Main menu</button></div>
+    <div class="row"><button id="resumeBtn">Resume</button><button class="quiet" id="restartBtn">Restart</button><button class="quiet" id="pauseMenuBtn">Main menu</button><button class="quiet" id="pauseSoundBtn">Sound on</button></div>
   </div>
 </div>
 
@@ -335,6 +336,7 @@ import { createPhysicsWorld } from '../src/physics/index.js';
 import { createCat, inputFromKeys, cameraRelativeInput, CAT_KEYS } from '../src/player/index.js';
 import { createChaseCamera, CHASE } from '../src/player/chaseCamera.js';
 import { createNoise } from '../src/noise/index.js';
+import { createSound, flatListener } from '../src/audio/index.js';
 import { createOwner } from '../src/ai/index.js';
 import { LEVELS, loadLevel, INVENTORY } from '../src/levels/index.js';
 import { TIERS, tierOf, roomsIn, nextRoom } from '../src/levels/pool.js';
@@ -718,6 +720,37 @@ let physics, cat, catMesh, noise, owner, views, homes, broken, caughtAt = null, 
 const round = createRound(tuning);
 try { round.setBest(Number(localStorage.getItem(BEST_KEY)) || 0); } catch {}
 
+// Sound (src/audio): every impact the owner hears, played as the materials that met and louder
+// the nearer it was to him; things breaking; the swat; his snoring, sheets and footsteps; the
+// jingles. All made in code, no sound files. Browsers allow sound only after a click or a key
+// press, so it starts at the first one. The menu and the pause screen switch it off and on, and
+// the choice is kept.
+const SOUND_KEY = 'loa.sound';
+const sound = createSound({ muted: stored(SOUND_KEY, 'on') === 'off' });
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => sound.unlock(), true);
+function showSound() {
+  for (const id of ['soundBtn', 'pauseSoundBtn']) {
+    $(id).textContent = sound.muted ? '🔇 Sound off' : '🔊 Sound on';
+    $(id).setAttribute('aria-pressed', String(!sound.muted));
+  }
+}
+function toggleSound() {
+  sound.setMuted(!sound.muted);
+  store(SOUND_KEY, sound.muted ? 'off' : 'on');
+  showSound();
+}
+// Where the player hears from: the camera, flat on the floor. In the whole-room view a sound at
+// the edge of the picture plays from that side; behind the cat, from its bearing.
+const earRight = new THREE.Vector3(), earAhead = new THREE.Vector3();
+function hearFrom() {
+  const behind = chasing() && chase;
+  const cam = behind ? chaseCam : camera;
+  earRight.setFromMatrixColumn(cam.matrixWorld, 0);
+  cam.getWorldDirection(earAhead);
+  return flatListener(behind ? cam.position : controls.target, earRight, earAhead,
+    behind ? null : (camera.right - camera.left) / (2 * camera.zoom));
+}
+
 function toast(text) {
   const t = $('toast');
   t.textContent = text;
@@ -733,7 +766,12 @@ function newWorld() {
   for (const r of rings) r.life = 0;
   physics = createPhysicsWorld({
     ...(level.legacy ? {} : { room: { boxes: level.boxes, occluders: level.occluders } }),
-    onBroken: (info) => { broken++; tracker?.onBroken(info.parent); toast(`${info.kind[0].toUpperCase()}${info.kind.slice(1)} smashed`); },
+    onBroken: (info) => {
+      broken++;
+      tracker?.onBroken(info.parent);
+      toast(`${info.kind[0].toUpperCase()}${info.kind.slice(1)} smashed`);
+      sound.broke(info, owner.head());
+    },
   });
   const sceneProps = level.spawnProps(physics);
   // What the room holds, while it is all still in place: the night's goal and missions follow from it.
@@ -742,7 +780,7 @@ function newWorld() {
   missions = MISSIONS[level.id]?.missions ?? defaultMissions(contents);
   tracker = createMissionTracker(missions, contents);
   goalCheered = false;
-  cat = createCat(physics, { position: level.cat.position, heading: level.cat.heading }); // facing the viewer
+  cat = createCat(physics, { position: level.cat.position, heading: level.cat.heading, onSwat: (hits, paw) => sound.swat(paw, hits) }); // facing the viewer
   chase = createChaseCamera({ boxes: level.boxes, room: ROOM });
   catMesh = createCatMesh(cat.dims, lookNow());
   applyEnvironment(catMesh.group, lights.mood.env);
@@ -750,13 +788,13 @@ function newWorld() {
   // The chain the game is about: solver impulses -> noise -> wake meter -> the owner.
   noise = createNoise(physics, {
     listener: () => owner.head(),
-    onNoise: (n) => { owner.hear(n); ripple(n); },
+    onNoise: (n) => { owner.hear(n); ripple(n); sound.impact(n); },
   });
   owner = createOwner(physics, {
     cat,
     level,
     wake: noise.meter,
-    onCaught: () => { caughtAt = performance.now(); round.caught(); toast('Caught!'); },
+    onCaught: () => { caughtAt = performance.now(); round.caught(); toast('Caught!'); sound.sting('caught'); },
   });
   views = new Map();
   // Where everything started, to count what the cat has knocked over.
@@ -1060,6 +1098,7 @@ function play() {
   if (!played.includes(level.id)) keepPlayed([...played, level.id]);
   newWorld();
   round.start({ goal });
+  sound.start();
   keys.clear();
   homeCamera();
   snapChase();
@@ -1070,6 +1109,7 @@ function play() {
   snapOverview();
 }
 function toMenu() {
+  sound.stop();
   newWorld();
   round.toMenu();
   keys.clear();
@@ -1081,12 +1121,14 @@ function toMenu() {
 function pause() {
   if (!round.playing) return;
   round.pause();
+  sound.pause();
   keys.clear();
   show('pause');
 }
 function resume() {
   if (round.state !== 'paused') return;
   round.resume();
+  sound.resume();
   keys.clear();
   lockHeld = false; // the mouse is asked for again; a late "lost it" from before must not pause
   warmUp();
@@ -1094,6 +1136,7 @@ function resume() {
 }
 function end() {
   const won = round.state === 'won', quiet = round.state === 'quiet';
+  sound.end(won ? 'dawn' : quiet ? 'quiet' : null); // caught has had its jingle, as he caught it
   const record = round.score > 0 && round.score >= round.best && round.score > (Number(localStorage.getItem(BEST_KEY)) || 0);
   try { localStorage.setItem(BEST_KEY, String(round.best)); } catch {}
   // Stars: one for winning the night, one per mission done; a room keeps its best.
@@ -1144,6 +1187,9 @@ $('nextBtn').onclick = nextRound;
 $('shuffleBtn').onclick = () => { anotherRoom(); $('playBtn').focus(); };
 $('originalBtn').onclick = () => { originalRoom(); $('playBtn').focus(); };
 $('endMenuBtn').onclick = toMenu;
+$('soundBtn').onclick = toggleSound;
+$('pauseSoundBtn').onclick = toggleSound;
+showSound();
 $('howBtn').onclick = () => openTour(false);
 $('tourGoBtn').onclick = tourGo;
 $('tourBackBtn').onclick = () => show('menu');
@@ -1380,12 +1426,16 @@ function frame(dt) {
   if (playing) {
     round.update(dt);
     round.tally(knockedSet.size, broken);
-    for (const m of tracker.frame({ knocked: knockedSet, catAt: cat.body.position, owner })) toast(`Mission done: ${m.title} ★`);
+    for (const m of tracker.frame({ knocked: knockedSet, catAt: cat.body.position, owner })) { toast(`Mission done: ${m.title} ★`); sound.sting('mission'); }
     if (!goalCheered && round.goal > 0 && round.goalReached) {
       goalCheered = true;
       toast('Chaos goal reached! Now survive until dawn');
+      sound.sting('goal');
     }
   }
+  // This frame's sounds: the loudest of its impacts, and the owner's (a night only; the menus are quiet).
+  const playedOn = document.body.dataset.screen === 'play' && (round.state === 'playing' || round.state === 'caught');
+  sound.frame(dt, { listener: hearFrom(), owner: owner.state, wake: noise.wake, live: playedOn });
   // The round is over: dawn at once, a catch after a moment to see it happen.
   if (document.body.dataset.screen === 'play' && (round.state === 'won' || round.state === 'quiet' || (round.state === 'caught' && performance.now() - caughtAt > 1400))) end();
   hud();
@@ -1470,7 +1520,7 @@ window.game = {
   setLook,
   get goal() { return goal; }, get missions() { return tracker?.list(); }, get stars() { return stars(); },
   get level() { return level; }, get room() { return room; }, get tier() { return tier; }, get played() { return played; },
-  pipeline,
+  pipeline, sound,
   render() { controls.update(); pipeline.render(); releaseNow(); },
 };
 </script>

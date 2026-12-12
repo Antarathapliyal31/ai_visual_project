@@ -25,6 +25,21 @@ If you joined the team mid-week, read those two docs before writing any code.
 
 ---
 
+## Sound (Dec 10)
+
+The game was silent until now. Every sound is made in code with the Web Audio API when it plays, so there are no sound files and nothing to license. Almost all of it comes from events the game already had:
+- **Impacts** are the noise model's own events (`src/noise`), the same ones the owner hears. Each plays as the two materials that met: a mug's ring over the floor's knock, a book's slap, the cat's soft paws. Its level is the noise model's loudness, louder the nearer it was to his head, so what the player hears is what wakes him. The cat's own landings, which the noise model pads, play a little louder (`catBoost`) so the player hears their jumps.
+- **Breaking:** a crack and a scatter of shards; the pieces then clink on their own, as impacts.
+- **The swat:** a whoosh, and a tap of what the paw hit.
+- **The owner:** snoring while he sleeps (softer as the meter nears stirring), the sheets as he stirs, sits up or gets up, and footsteps once he is out of bed.
+- **Jingles:** a mission done, the chaos goal, caught, dawn and a quiet night.
+
+The mix is three buses (sound effects, the owner, jingles) into a limiter, with at most 16 sounds at once and 5 new impacts a frame (the loudest). The end of a night ducks the room under its jingle, pause holds the sound where it is, and the menus are silent. Browsers allow no sound before the first click or key press, so it starts then. **Sound on/off** is on the menu and the pause screen, and the choice is kept (`loa.sound`).
+
+Levels were set by measuring each sound on its own, including the part a laptop speaker can play: the footsteps and the snoring first had nearly all their energy below 250 Hz, where a laptop plays almost nothing, and now carry a knock and a throat resonance it can. On a laptop speaker a plate smashing is the loudest thing (about −15 dBFS over 50 ms), things knocked to the floor come next (−24 to −27), then his footsteps (−30 to −32), the snoring (−35) and the cat's own landings (−37 to −43). A sound costs about 0.1 ms of main-thread time; the audio itself runs on the browser's audio thread.
+
+Code: `src/audio/plan.js` decides what plays, how loud and from where (plain data, headless), `src/audio/synth.js` builds the Web Audio nodes, and `src/audio/index.js` is the game's sound (starting it, pause, mute, the per-frame budget). Every number is in `tuning.sound`. Tests: `tests/audio/sound.test.js`, with a stand-in for Web Audio (`tests/helpers/fakeAudio.js`) that throws where a browser would.
+
 ## Quieter paws (Dec 2)
 
 The owner was far too sensitive to the cat itself. Measured in the original room:
@@ -498,6 +513,7 @@ src/
   player/      cat controller, swat, key mapping
   collision/   grid broadphase, rays, tunneling guard, fracture
   noise/       impact harvester, loudness, wake meter
+  audio/       sound: what plays for each event (plan.js), Web Audio synthesis (synth.js)
   ai/          owner state machine, behavior tree, waypoint A*
   render/      scene, isometric camera, lights, body-to-mesh sync
   ui/          HUD, debug overlay

@@ -152,6 +152,41 @@ export const tuning = {
     decayDelay: 2.0,         // s of quiet before the meter starts to drain
   },
 
+  // --- Sound (src/audio): the noise model's events, played. Made in code: no sound files ---------
+  sound: {
+    master: 1.8,             // overall level, into a limiter (a plate smashing peaks near -3 dBFS; measured Dec 10)
+    buses: { sfx: 1.0, owner: 0.6, ui: 0.6 }, // impacts, breaks and swats; the owner (snoring, sheets, steps); jingles
+    full: 2.0,               // loudness (src/noise) played at full level: about a plate hitting the floor
+    nearOwner: 0.65,         // share of an impact's level that follows his hearing (src/noise falloff): a crash
+                             // by the bed plays about twice as loud as the same crash across the room
+    quietest: 0.015,         // level under which an impact isn't played
+    catBoost: 4.0,           // the cat's own landings and bumps, padded in the noise model (catFactor) so he barely
+                             // hears them, play this much louder: the player hears their own jumps
+    maxVoices: 16,           // sounds playing at once, at most
+    perFrame: 5,             // new impact sounds a frame, at most: the loudest
+    pan: 0.7,                // a sound at the edge of the view plays this far to that side (1: one speaker only)
+    detune: 0.05,            // random pitch spread, so a run of the same knock doesn't sound mechanical
+    staticPitch: 0.8,        // pitch of the floor, walls and furniture (props: from their size, bigger is lower)
+    // Each material: its ringing modes ([Hz, level], at pitch 1) and how long they ring (s, to silence);
+    // the click of the hit ([filter, Hz, Q, s, level] of a burst of noise); its share of the sound when two
+    // things meet (weight); and how much it deadens what it hits (soft: a mug on the bed doesn't ring).
+    materials: {
+      ceramic: { modes: [[1900, 1], [3150, 0.55], [4700, 0.32], [6500, 0.16]], ring: 0.42, click: ['highpass', 2600, 0.7, 0.012, 0.35], weight: 1.0, soft: 0 },
+      wood:    { modes: [[210, 0.7], [520, 0.6], [1180, 0.35]], ring: 0.14, click: ['bandpass', 1500, 0.9, 0.022, 0.8], weight: 0.7, soft: 0.1 },
+      plastic: { modes: [[880, 1], [1690, 0.45], [2870, 0.2]], ring: 0.09, click: ['bandpass', 2600, 1.1, 0.014, 0.8], weight: 0.8, soft: 0.1 },
+      paper:   { modes: [[150, 0.4], [380, 0.35]], ring: 0.07, click: ['bandpass', 1100, 0.6, 0.06, 1.5], weight: 0.9, soft: 0.5 },
+      fabric:  { modes: [[105, 0.4], [260, 0.25]], ring: 0.08, click: ['lowpass', 650, 0.7, 0.07, 2.0], weight: 0.5, soft: 0.9 },
+      plaster: { modes: [[125, 0.8], [300, 0.45]], ring: 0.1, click: ['bandpass', 700, 0.7, 0.035, 0.9], weight: 0.6, soft: 0.2 },
+      cat:     { modes: [[170, 0.3], [420, 0.45]], ring: 0.05, click: ['bandpass', 900, 0.6, 0.035, 2.2], weight: 0.6, soft: 0.75 },
+    },
+    shatter: { level: 0.75, pings: 11, spread: 0.22 }, // a plate or mug breaking: a crack, then shards over `spread` s
+    swat: 0.25,              // the whoosh of a swat
+    snore: { level: 0.12, period: 4.2 }, // asleep: a snore in, a breath out, every `period` s; quieter as he nears stirring.
+                             // In the background: about 12 dB under a crash
+    steps: { level: 0.25, stride: 0.65 }, // his footsteps out of bed, one each `stride` m walked: clear, under a crash
+    stings: 0.4,             // the jingles: caught, dawn, a quiet night, the chaos goal, a mission done
+  },
+
   // --- C: the owner -----------------------------------------------------------
   owner: {
     thresholds: { stirring: 0.2, sittingUp: 0.45, standing: 0.7, awake: 0.85 }, // wake level per stage
